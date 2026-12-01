@@ -184,7 +184,7 @@ interface CrossrefReference {
 
 interface CrossrefIssnWithType {
   value: string;
-  type: 'eissn' | 'pissn' | 'lissn';
+  type: 'eissn' | 'pissn' | 'lissn' | 'electronic' | 'print';
 }
 
 interface CrossrefContentDomain {
@@ -276,24 +276,135 @@ export const mapDoiToValidationType = async (doi: string) => {
     if (key === 'type' && typeof value === 'string') {
       const validationType = mapCrossrefTypeToValidationType(value);
       if (validationType) {
-        values.name = 'recordInfo';
-        values.children = [
-          {
-            name: 'validationType',
-            children: [
-              {
-                name: 'linkedRecordType',
-                value: 'validationType',
-              },
-              {
-                name: 'linkedRecordId',
-                value: validationType,
-              },
-            ],
+        values.recordInfo = {
+          validationType: {
+            value: validationType,
           },
-        ];
+        };
       }
     }
+
+    if ((key === 'URL' || key === 'url') && typeof value === 'string') {
+      values.url = { value };
+    }
+
+    if (key === 'ISSN' && Array.isArray(value)) {
+      const issnTypes = response.data.message['issn-type'] ?? [];
+
+      for (const issn of value) {
+        if (typeof issn !== 'string') continue;
+
+        const issnType = issnTypes.find((item) => item.value === issn);
+        if (!issnType) continue;
+
+        if (issnType.type === 'print' || issnType.type === 'pissn') {
+          values.identifier_displayLabel_pissn_type_issn = { value: issn };
+        }
+
+        if (issnType.type === 'electronic' || issnType.type === 'eissn') {
+          values.identifier_displayLabel_eissn_type_issn = { value: issn };
+        }
+      }
+    }
+
+    if (key === 'ISBN' && Array.isArray(value)) {
+      const isbnTypes = response.data.message['issn-type'] ?? [];
+
+      value.forEach((isbn, index) => {
+        if (typeof isbn !== 'string') return;
+
+        const isbnType =
+          isbnTypes.find((item) => item.value === isbn) ?? isbnTypes[index];
+
+        if (isbnType?.type === 'print' || isbnType?.type === 'pissn') {
+          values.identifier_type_isbn = [
+            ...((values.identifier_type_isbn as unknown[]) ?? []),
+            { _displayLabel: 'print', value: isbn },
+          ];
+        } else {
+          values.identifier_type_isbn = [
+            ...((values.identifier_type_isbn as unknown[]) ?? []),
+            { _displayLabel: 'online', value: isbn },
+          ];
+        }
+      });
+    }
+
+    if (key === 'issue' && typeof value === 'string') {
+      values.part = {
+        ...(values.part as Record<string, unknown> | undefined),
+        detail_type_issue: {
+          number: { value },
+        },
+      };
+    }
+
+    if (key === 'volume' && typeof value === 'string') {
+      values.part = {
+        ...(values.part as Record<string, unknown> | undefined),
+        detail_type_volume: {
+          number: { value },
+        },
+      };
+    }
+
+    if (key === 'page' && typeof value === 'string') {
+      const [start, end] = value.split('-').map((page) => page.trim());
+
+      values.part = {
+        ...(values.part as Record<string, unknown> | undefined),
+        extent: {
+          start: { value: start },
+          ...(end && { end: { value: end } }),
+        },
+      };
+    }
+
+    if (key === 'article-number' && typeof value === 'string') {
+      values.part = {
+        ...(values.part as Record<string, unknown> | undefined),
+        detail_type_artNo: {
+          number: { value },
+        },
+      };
+    }
+
+    if (key === 'author' && Array.isArray(value)) {
+      const authors = value
+        .filter(
+          (author): author is Record<string, unknown> =>
+            typeof author === 'object' && author !== null,
+        )
+        .slice(0, 50)
+        .map((author) => {
+          const mappedAuthor: Record<string, unknown> = {};
+
+          if (typeof author.family === 'string') {
+            mappedAuthor.familyName = { value: author.family };
+          }
+
+          if (typeof author.given === 'string') {
+            mappedAuthor.givenName = { value: author.given };
+          }
+
+          if (typeof author.ORCID === 'string') {
+            mappedAuthor.ORCID = [{ value: author.ORCID }];
+          }
+
+          return mappedAuthor;
+        });
+
+      if (authors.length > 0) {
+        values.contributor = {
+          ...(values.contributor as Record<string, unknown> | undefined),
+          author: authors,
+        };
+      }
+    }
+  }
+
+  if (Object.keys(values).length === 0) {
+    return undefined;
   }
 
   return values;
@@ -302,70 +413,59 @@ export const mapDoiToValidationType = async (doi: string) => {
 const mapCrossrefTypeToValidationType = (
   crossrefType: string,
 ): string | undefined => {
-  const validationTypes: Record<CrossrefWorkType, string> = {
+  const validationTypes: Record<string, string> = {
     'journal-article': 'publication_journal-article',
     '': 'intellectual-property_patent',
-    '': 'conference_proceeding',
+    proceedings: 'conference_proceeding',
     '': 'publication_licentiate-thesis-compilation',
     '': 'publication_journal-issue',
     '': 'publication_newspaper-article',
-    '': 'conference_paper',
+    'proceedings-article': 'conference_paper',
     '': 'publication_critical-edition',
-    '': 'publication_report',
-    '': 'publication_book-chapter',
+    report: 'publication_report',
+    'book-chapter': 'publication_book-chapter',
+    'book-part': 'publication_book-chapter',
     '': 'publication_licentiate-thesis-monograph',
     '': 'diva_dissertation',
     '': 'artistic-work_original-creative-work',
     '': 'publication_review-article',
-    '': 'publication_report-chapter',
+    'report-component': 'publication_report-chapter',
     '': 'diva_degree-project',
     '': 'publication_editorial-letter',
     '': 'publication_encyclopedia-entry',
     '': 'conference_poster',
-    '': 'publication_edited-book',
+    'edited-book': 'publication_edited-book',
     '': 'artistic-work_artistic-thesis',
     '': 'publication_book-review',
     '': 'conference_other',
     '': 'publication_magazine-article',
     '': 'publication_preprint',
-    '': 'diva-output',
-    '': 'publication_book',
+    book: 'publication_book',
+    monograph: 'publication_book',
     '': 'diva_manuscript',
-    '': 'publication_other',
+    other: 'publication_other',
     '': 'publication_working-paper',
     '': 'publication_foreword-afterword',
-    '': 'publication_doctoral-thesis-monograph',
+    dissertation: 'publication_doctoral-thesis-monograph',
     '': 'publication_doctoral-thesis-compilation',
-     'book-section'
-     'monograph'
-     'report-component'
-     'report'
-     'peer-review'
-     'book-track'
-     'journal-article'
-     'book-part'
-     'other'
-     'book'
-     'journal-volume'
-     'book-set'
-     'reference-entry'
-     'proceedings-article'
-     'journal'
-     'component'
-     'book-chapter'
-     'proceedings-series'
-     'report-series'
-     'proceedings'
-     'database'
-     'standard'
-     'reference-book'
-     'posted-content'
-     'journal-issue'
-     'dissertation'
-     'grant'
-     'dataset'
-     'book-series'
-     'edited-book';
+    database: '',
+    standard: '',
+    dataset: '',
+    'book-section': '',
+    'peer-review': '',
+    'book-track': '',
+    'journal-volume': '',
+    'book-set': '',
+    'reference-entry': '',
+    journal: '',
+    component: '',
+    'proceedings-series': '',
+    'report-series': '',
+    'reference-book': '',
+    'posted-content': '',
+    'journal-issue': '',
+    grant: '',
+    'book-series': '',
   };
 
   return validationTypes[crossrefType];
