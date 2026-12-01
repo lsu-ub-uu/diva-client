@@ -4,6 +4,7 @@ import styles from './ConfirmDialog.module.css';
 interface ConfirmDialogProps {
   headingText: string;
   messageText?: string;
+  children?: ReactNode;
   actions?: ReactNode;
   ref: Ref<HTMLDialogElement>;
 }
@@ -11,6 +12,7 @@ interface ConfirmDialogProps {
 export const ConfirmDialog = ({
   headingText,
   messageText,
+  children,
   actions,
   ref,
 }: ConfirmDialogProps) => {
@@ -18,7 +20,8 @@ export const ConfirmDialog = ({
     <dialog ref={ref} className={styles.dialog}>
       <form method='dialog'>
         <h2 className={styles['heading']}>{headingText}</h2>
-        <p>{messageText}</p>
+        {messageText && <p>{messageText}</p>}
+        {children}
         <div className={styles['button-container']}>{actions}</div>
       </form>
     </dialog>

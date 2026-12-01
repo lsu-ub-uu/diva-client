@@ -71,6 +71,7 @@ export const loader = async ({
 
     let validationTypeId = url.searchParams.get('validationType');
     const copyFromRecordId = url.searchParams.get('copyFrom');
+    const doiToCopyFrom = url.searchParams.get('doiToCopyFrom');
 
     let recordToCopy: BFFDataRecordData | undefined;
     if (copyFromRecordId) {

@@ -17,25 +17,39 @@
  */
 
 import type { Option } from '@/components';
+import { Button } from '@/components/Button/Button';
+import {
+  ConfirmDialog,
+  useConfirmDialog,
+} from '@/components/ConfirmDialog/ConfirmDialog';
+import { Fieldset } from '@/components/Input/Fieldset';
+import { Input } from '@/components/Input/Input';
 import { ActionBar } from '@/routes/record/ActionBar/ActionBar';
 import { ActionBarButton } from '@/routes/record/ActionBar/ActionBarButton';
-import { CreateIcon } from '@/icons/icons';
+import { CreateIcon, DoiIcon } from '@/icons/icons';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { Menu, useMenu } from '../Menu/Menu';
 import { MenuItem } from '../Menu/MenuItem';
 
 interface CreateRecordMenuProps {
+  recordType?: string;
   validationTypes: Option[] | null;
   recordTypeTextId: string;
 }
 
 export const CreateRecordMenu = ({
+  recordType,
   validationTypes,
   recordTypeTextId,
 }: CreateRecordMenuProps) => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const { menuProps, triggerProps } = useMenu();
+  const { showConfirmDialog, confirmDialogRef } = useConfirmDialog();
+  const [doi, setDoi] = useState('');
+
   if (validationTypes === null || validationTypes.length === 0) {
     return null;
   }
@@ -44,32 +58,80 @@ export const CreateRecordMenu = ({
     type: t(recordTypeTextId).toLowerCase(),
   });
 
+  const openDoiDialog = () => {
+    showConfirmDialog(() => undefined);
+  };
+
+  const navigateFromDoi = () => {
+    if (!doi.trim()) return;
+
+    navigate({
+      pathname: `/${recordType}/create`,
+      search: `?${new URLSearchParams({ doiToCopyFrom: doi.trim() })}`,
+    });
+  };
+
   return (
-    <ActionBar>
-      {validationTypes.length === 1 ? (
-        <ActionBarButton
-          icon={<CreateIcon />}
-          as={Link}
-          to={`create?validationType=${validationTypes[0].value}`}
-        >
-          {buttonText}
-        </ActionBarButton>
-      ) : (
-        <>
-          <ActionBarButton icon={<CreateIcon />} {...triggerProps}>
+    <>
+      <ActionBar>
+        {recordType === 'diva-output' ? (
+          <ActionBarButton icon={<DoiIcon />} onAction={openDoiDialog}>
+            Skapa från DOI
+          </ActionBarButton>
+        ) : null}
+        {validationTypes.length === 1 ? (
+          <ActionBarButton
+            icon={<CreateIcon />}
+            as={Link}
+            to={`create?validationType=${validationTypes[0].value}`}
+          >
             {buttonText}
           </ActionBarButton>
-          <Menu {...menuProps} useFilter title={'Välj valideringstyp'}>
-            {validationTypes.map((option) => (
-              <MenuItem key={option.value} text={t(option.label)}>
-                <Link to={`create?validationType=${option.value}`}>
-                  {t(option.label)}
-                </Link>
-              </MenuItem>
-            ))}
-          </Menu>
-        </>
-      )}
-    </ActionBar>
+        ) : (
+          <>
+            <ActionBarButton icon={<CreateIcon />} {...triggerProps}>
+              {buttonText}
+            </ActionBarButton>
+            <Menu {...menuProps} useFilter title={'Välj valideringstyp'}>
+              {validationTypes.map((option) => (
+                <MenuItem key={option.value} text={t(option.label)}>
+                  <Link to={`create?validationType=${option.value}`}>
+                    {t(option.label)}
+                  </Link>
+                </MenuItem>
+              ))}
+            </Menu>
+          </>
+        )}
+      </ActionBar>
+
+      <ConfirmDialog
+        ref={confirmDialogRef}
+        headingText='Ange DOI'
+        actions={
+          <>
+            <Button variant='secondary' value='cancel' type='submit'>
+              Avbryt
+            </Button>
+            <Button
+              variant='primary'
+              value='confirm'
+              type='submit'
+              onClick={navigateFromDoi}
+            >
+              Skapa
+            </Button>
+          </>
+        }
+      >
+        <Fieldset label='DOI'>
+          <Input
+            value={doi}
+            onChange={(event) => setDoi(event.target.value)}
+            placeholder='10.xxxx/example'
+          />
+        </Fieldset>
+      </ConfirmDialog>
+    </>
   );
 };
