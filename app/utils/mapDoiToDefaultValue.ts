@@ -34,6 +34,7 @@ type CrossrefWorkType =
 
 interface CrossrefWork {
   publisher?: string;
+  language?: string;
   title?: string[];
   'original-title'?: string[];
   'short-title'?: string[];
@@ -291,6 +292,18 @@ export const mapDoiToDefaultValue = async (doi: string) => {
       if (paragraphs.length > 0) {
         values.abstract = paragraphs;
       }
+    }
+
+    if (key === 'language' && typeof value === 'string') {
+      values.language = [
+        {
+          'languageTerm_authority_iso639-2b_type_code': {
+            value,
+            _type: 'code',
+            _authority: 'iso639-2b',
+          },
+        },
+      ];
     }
 
     if ((key === 'DOI' || key === 'doi') && typeof value === 'string') {

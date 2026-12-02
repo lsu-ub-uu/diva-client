@@ -34,6 +34,27 @@ describe('mapDoiToDefaultValue', async () => {
         }
       });
     });
+    it('maps lanugage', async () => {
+      const doi = '10.1000/example';
+      const mock = {
+        language: 'en',
+      };
+      mockCrossrefWork(mock);
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({
+        output: {
+          language: [
+            {
+              "languageTerm_authority_iso639-2b_type_code": {
+                value: "en",
+                _type: "code",
+                _authority: "iso639-2b"
+              },
+            }
+          ],
+        }
+      });
+    })
     it('maps multiple titles', async () => {
       const doi = '10.1000/example';
       const mock = {
