@@ -1,4 +1,5 @@
 import { httpClient } from '@/cora/httpClient.server';
+import { mapISO639_1_to_ISO639_2b } from '@/utils/mapLanguageCode';
 
 type CrossrefWorkType =
   | 'book-section'
@@ -117,6 +118,7 @@ interface CrossrefContributor {
   ORCID?: string;
   'authenticated-orcid'?: boolean;
   affiliation?: CrossrefAffiliation[];
+  role?: Array<{ vocabulary: string; role: string }>;
 }
 
 interface CrossrefAffiliation {
@@ -219,6 +221,14 @@ interface CrossrefReview {
   language?: string;
 }
 
+const crossrefRoleToRelator: Record<string, string> = {
+  author: 'aut',
+  'corresponding-author': 'aut',
+  editor: 'edt',
+  other: 'ctb',
+  translator: 'trl',
+};
+
 export const mapDoiToDefaultValue = async (doi: string) => {
   const response = await httpClient.get<{ message: CrossrefWork }>(
     `https://api.crossref.org/works/${doi}`,
@@ -298,7 +308,7 @@ export const mapDoiToDefaultValue = async (doi: string) => {
       values.language = [
         {
           'languageTerm_authority_iso639-2b_type_code': {
-            value,
+            value: mapISO639_1_to_ISO639_2b(value),
             _type: 'code',
             _authority: 'iso639-2b',
           },
@@ -495,6 +505,32 @@ export const mapDoiToDefaultValue = async (doi: string) => {
             };
           }
 
+          const affiliations = mapCrossrefAffiliations(author.affiliation);
+          if (affiliations.length > 0) {
+            mappedAuthor.affiliation = affiliations;
+          }
+
+          const mappedRoles = Array.isArray(author.role)
+            ? author.role.flatMap((role) => {
+              if (
+                typeof role !== 'object' ||
+                role === null ||
+                !('role' in role) ||
+                typeof role.role !== 'string' ||
+                role.vocabulary !== 'crossref'
+              ) {
+                return [];
+              }
+
+              const relator = crossrefRoleToRelator[role.role];
+              return relator ? [{ roleTerm: { value: relator } }] : [];
+            })
+            : [];
+
+          if (mappedRoles.length > 0) {
+            mappedAuthor.role = mappedRoles;
+          }
+
           return mappedAuthor;
         });
 
@@ -551,6 +587,26 @@ const cleanOrcid = (orcid: string): string => {
   if (!orcid.startsWith(prefix)) return orcid;
 
   return orcid.slice(prefix.length);
+};
+
+const mapCrossrefAffiliations = (
+  affiliations: unknown,
+): Array<{ namePart: { value: string } }> => {
+  if (!Array.isArray(affiliations)) return [];
+
+  return affiliations.flatMap((affiliation) => {
+    if (
+      typeof affiliation !== 'object' ||
+      affiliation === null ||
+      !('name' in affiliation) ||
+      typeof affiliation.name !== 'string'
+    ) {
+      return [];
+    }
+
+    const namePart = affiliation.name.split(',')[0].trim();
+    return namePart ? [{ namePart: { value: namePart } }] : [];
+  });
 };
 
 const mapCrossrefTypeToValidationType = (

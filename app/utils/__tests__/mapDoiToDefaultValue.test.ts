@@ -46,7 +46,7 @@ describe('mapDoiToDefaultValue', async () => {
           language: [
             {
               "languageTerm_authority_iso639-2b_type_code": {
-                value: "en",
+                value: "eng",
                 _type: "code",
                 _authority: "iso639-2b"
               },
@@ -548,7 +548,11 @@ describe('mapDoiToDefaultValue', async () => {
             given: 'Förnamn',
             ORCID: '0000-0000-0000-0000',
             'authenticated-orcid': false,
-            affiliation: ['affiliation'],
+            affiliation: [
+              { name: 'University of Test, Sweden' },
+              { name: 'University of Test2, Uppsala, Sweden' },
+            ],
+            role: [{ vocabulary: 'crossref', role: 'author' }],
           },
         ],
       };
@@ -568,11 +572,58 @@ describe('mapDoiToDefaultValue', async () => {
                 value: '0000-0000-0000-0000',
                 "_type": "orcid"
               },
+              role: [
+                {
+                  roleTerm: {
+                    value: "aut",
+                  },
+                  // repeatId: "0"
+                }
+              ],
+              affiliation: [
+                {
+                  namePart: { value: 'University of Test' },
+                },
+                {
+                  namePart: { value: 'University of Test2' },
+                },
+              ],
             },
           ],
         }
       });
     });
+
+    it.each([
+      ['author', 'aut'],
+      ['corresponding-author', 'aut'],
+      ['editor', 'edt'],
+      ['other', 'ctb'],
+      ['translator', 'trl'],
+    ])(
+      'maps Crossref role "%s" to relator "%s"',
+      async (crossrefRole, relator) => {
+        const doi = '10.1000/example';
+        mockCrossrefWork({
+          author: [
+            {
+              family: 'Efternamn',
+              role: [{ vocabulary: 'crossref', role: crossrefRole }],
+            },
+          ],
+        });
+
+        const maping = await mapDoiToDefaultValue(doi);
+
+        expect(maping?.output).toMatchObject({
+          name_type_personal: [
+            {
+              role: [{ roleTerm: { value: relator } }],
+            },
+          ],
+        });
+      },
+    );
 
     it('maps up to 50 authors', async () => {
       const doi = '10.1000/example';

@@ -4,6 +4,15 @@ export const mapISO639_2b_to_ISO639_1 = (code: LanguageCollection): string => {
   return iso639_2b_to_iso639_1.get(code) || code;
 };
 
+export const mapISO639_1_to_ISO639_2b = (code: string): string => {
+  for (const [iso639_2b] of iso639_2b_to_iso639_1) {
+    if (mapISO639_2b_to_ISO639_1(iso639_2b) === code) return iso639_2b;
+  }
+
+  return code;
+};
+
+
 const iso639_2b_to_iso639_1 = new Map<LanguageCollection, string>([
   ['abk', 'ab'],
   ['aar', 'aa'],
@@ -189,3 +198,4 @@ const iso639_2b_to_iso639_1 = new Map<LanguageCollection, string>([
   ['zha', 'za'],
   ['zul', 'zu'],
 ]);
+
