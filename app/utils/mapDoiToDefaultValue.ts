@@ -247,6 +247,23 @@ export const mapDoiToValidationType = async (doi: string) => {
       }
     }
 
+    if (
+      (key === 'original-title' || key === 'short-title') &&
+      Array.isArray(value) &&
+      value.length > 0
+    ) {
+      const alternativeTitles = value.map((title) => ({
+        _lang: '',
+        _type: 'alternative',
+        title: { value: title },
+      }));
+
+      values.titleInfo_type_alternative = [
+        ...((values.titleInfo_type_alternative as unknown[] | undefined) ?? []),
+        ...alternativeTitles,
+      ];
+    }
+
     if (key === 'subtitle' && Array.isArray(value) && value.length > 0) {
       const [mainSubtitle, ...alternativeSubtitles] = value;
 
@@ -273,15 +290,79 @@ export const mapDoiToValidationType = async (doi: string) => {
       values.doi = value;
     }
 
-    if (key === 'type' && typeof value === 'string') {
-      const validationType = mapCrossrefTypeToValidationType(value);
-      if (validationType) {
-        values.recordInfo = {
-          validationType: {
-            value: validationType,
-          },
+    if (
+      (key === 'issued' || key === 'posted' || key === 'accepted') &&
+      typeof value === 'object' &&
+      value !== null
+    ) {
+      let dateField:
+        | 'dateIssued'
+        | 'dateOther_type_online'
+        | 'dateOther_type_accepted';
+
+      if (key === 'issued') {
+        dateField = 'dateIssued';
+      } else if (key === 'posted') {
+        dateField = 'dateOther_type_online';
+      } else {
+        dateField = 'dateOther_type_accepted';
+      }
+
+      const mappedDate = mapCrossrefDate(value as CrossrefPartialDate, dateField);
+
+      if (mappedDate) {
+        values.originInfo = {
+          ...(values.originInfo as Record<string, unknown> | undefined),
+          ...mappedDate,
         };
       }
+    }
+
+    if (key === 'update-to' && typeof value === 'object' && value !== null) {
+      const updates = Array.isArray(value) ? value : [value];
+
+      for (const update of updates) {
+        if (typeof update !== 'object' || update === null) continue;
+
+        const crossrefUpdate = update as Partial<CrossrefUpdate>;
+        if (
+          typeof crossrefUpdate.type !== 'string' ||
+          typeof crossrefUpdate.updated !== 'object' ||
+          crossrefUpdate.updated === null
+        ) {
+          continue;
+        }
+
+        let dateField: 'dateOther_type_retracted' | undefined;
+
+        if (crossrefUpdate.type === 'retracted') {
+          dateField = 'dateOther_type_retracted';
+        }
+
+        if (!dateField) continue;
+
+        const mappedDate = mapCrossrefDate(crossrefUpdate.updated, dateField);
+
+        if (mappedDate) {
+          values.originInfo = {
+            ...(values.originInfo as Record<string, unknown> | undefined),
+            ...mappedDate,
+          };
+        }
+      }
+    }
+
+    if (key === 'type' && typeof value === 'string') {
+      const validationType = mapCrossrefTypeToValidationType(value);
+      if (!validationType) {
+        return undefined;
+      }
+
+      values.recordInfo = {
+        validationType: {
+          value: validationType,
+        },
+      };
     }
 
     if ((key === 'URL' || key === 'url') && typeof value === 'string') {
@@ -406,11 +487,44 @@ export const mapDoiToValidationType = async (doi: string) => {
   if (Object.keys(values).length === 0) {
     return undefined;
   }
-
   return { output: values };
 };
 
+const mapCrossrefDate = (
+  date: CrossrefPartialDate,
+  field: string,
+): Record<string, unknown> | undefined => {
+  const dateParts = date['date-parts']?.[0];
+  if (!dateParts) return undefined;
+
+  const [year, month, day] = dateParts;
+
+  return {
+    [field]: {
+      ...(year !== undefined && { year: { value: String(year) } }),
+      ...(month !== undefined && {
+        month: { value: String(month).padStart(2, '0') },
+      }),
+      ...(day !== undefined && {
+        day: { value: String(day).padStart(2, '0') },
+      }),
+    },
+  };
+};
+
 const mapCrossrefTypeToValidationType = (
+  crossrefType: string,
+): string | undefined => {
+  const validationTypes: Record<string, string> = {
+    'journal-article': 'publication_journal-article', //artikel i tidskrift
+    report: 'publication_report',
+  };
+
+  return validationTypes[crossrefType];
+};
+
+
+/* const fullMapCrossrefTypeToValidationType = (
   crossrefType: string,
 ): string | undefined => {
   const validationTypes: Record<string, string> = {
@@ -470,3 +584,4 @@ const mapCrossrefTypeToValidationType = (
 
   return validationTypes[crossrefType];
 };
+ */
