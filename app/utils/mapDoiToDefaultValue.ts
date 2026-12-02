@@ -297,11 +297,38 @@ export const mapDoiToDefaultValue = async (doi: string) => {
       }
     }
 
+    if (key === 'container-title' && Array.isArray(value) && value.length > 0) {
+      const [containerTitle] = value;
+
+      if (typeof containerTitle === 'string') {
+        const relatedItem = values.relatedItem_type_journal as
+          | Record<string, unknown>
+          | undefined;
+        const titleInfo = relatedItem?.titleInfo as
+          | Record<string, unknown>
+          | undefined;
+
+        values.relatedItem_type_journal = {
+          ...relatedItem,
+          titleInfo: {
+            ...titleInfo,
+            title: { value: containerTitle },
+          },
+        };
+      }
+    }
+
     if (key === 'abstract' && typeof value === 'string') {
       const paragraphs = mapJatsAbstract(value);
       if (paragraphs.length > 0) {
         values.abstract = paragraphs;
       }
+    }
+
+    if (key === 'publisher' && typeof value === 'string') {
+      values.name_otherType_publisher_type_corporate = [
+        { namePart_type_publisher: { value } },
+      ];
     }
 
     if (key === 'language' && typeof value === 'string') {
@@ -400,6 +427,16 @@ export const mapDoiToDefaultValue = async (doi: string) => {
 
     if ((key === 'URL' || key === 'url') && typeof value === 'string') {
       values.url = { value };
+    }
+
+    if (key === 'subject' && Array.isArray(value)) {
+      const subjects = value
+        .filter((subject): subject is string => typeof subject === 'string')
+        .map((topic) => ({ topic: { value: topic } }));
+
+      if (subjects.length > 0) {
+        values.subject = subjects;
+      }
     }
 
     if (key === 'ISSN' && Array.isArray(value)) {

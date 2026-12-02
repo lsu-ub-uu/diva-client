@@ -12,10 +12,22 @@ const mockCrossrefWork = (message: Record<string, unknown>) => {
 
 describe('mapDoiToDefaultValue', async () => {
   describe('non-optional fields', async () => {
-    it.todo('maps publisher', async () => {
+    it('maps publisher', async () => {
       const doi = '10.1000/example';
-      const maping = mapDoiToDefaultValue(doi);
-      expect(maping).toStrictEqual({});
+      const mock = {
+        publisher: 'Uncontrolled Publisher',
+      };
+      mockCrossrefWork(mock);
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({
+        output: {
+          name_otherType_publisher_type_corporate: [
+            {
+              namePart_type_publisher: { value: 'Uncontrolled Publisher' },
+            },
+          ],
+        }
+      });
     });
     it('maps title', async () => {
       const doi = '10.1000/example';
@@ -353,10 +365,22 @@ describe('mapDoiToDefaultValue', async () => {
         }
       });
     });
-    it.todo('maps container-title', async () => {
+    it('maps container-title', async () => {
       const doi = '10.1000/example';
+      const mock = {
+        'container-title': ['Clinical and Experimental Immunology']
+      };
+      mockCrossrefWork(mock);
       const maping = await mapDoiToDefaultValue(doi);
-      expect(maping).toStrictEqual({});
+      expect(maping).toStrictEqual({
+        output: {
+          relatedItem_type_journal: {
+            titleInfo: {
+              title: { value: 'Clinical and Experimental Immunology' },
+            },
+          },
+        }
+      });
     });
     it.todo('maps short-container-title', async () => {
       const doi = '10.1000/example';
@@ -483,10 +507,25 @@ describe('mapDoiToDefaultValue', async () => {
         }
       });
     });
-    it.todo('maps subject', async () => {
+    it('maps subject', async () => {
       const doi = '10.1000/example';
+      const mock = {
+        subject: ['Life Sciences', 'Health Sciences'],
+      };
+      mockCrossrefWork(mock);
       const maping = await mapDoiToDefaultValue(doi);
-      expect(maping).toStrictEqual({ output: {} });
+      expect(maping).toStrictEqual({
+        output: {
+          subject: [
+            {
+              topic: { value: 'Life Sciences' },
+            },
+            {
+              topic: { value: 'Health Sciences' },
+            },
+          ],
+        }
+      });
     });
     it('maps ISSN with issn-type', async () => {
       const doi = '10.1000/example';
