@@ -63,11 +63,14 @@ export const CreateRecordMenu = ({
   };
 
   const navigateFromDoi = () => {
-    if (!doi.trim()) return;
+    const doiToCopyFrom = doi.trim();
+    if (!doiToCopyFrom) return;
+
+    setDoi('');
 
     navigate({
       pathname: `/${recordType}/create`,
-      search: `?${new URLSearchParams({ doiToCopyFrom: doi.trim() })}`,
+      search: `?${new URLSearchParams({ doiToCopyFrom })}`,
     });
   };
 
@@ -76,7 +79,7 @@ export const CreateRecordMenu = ({
       <ActionBar>
         {recordType === 'diva-output' ? (
           <ActionBarButton icon={<DoiIcon />} onAction={openDoiDialog}>
-            Skapa från DOI
+            {t('divaClient_createFromDoiText')}
           </ActionBarButton>
         ) : null}
         {validationTypes.length === 1 ? (
@@ -107,11 +110,11 @@ export const CreateRecordMenu = ({
 
       <ConfirmDialog
         ref={confirmDialogRef}
-        headingText='Ange DOI'
+        headingText={t('divaClient_enterDoiText')}
         actions={
           <>
             <Button variant='secondary' value='cancel' type='submit'>
-              Avbryt
+              {t('divaClient_cancelText')}
             </Button>
             <Button
               variant='primary'
@@ -119,7 +122,7 @@ export const CreateRecordMenu = ({
               type='submit'
               onClick={navigateFromDoi}
             >
-              Skapa
+              {t('divaClient_createFromDoiText')}
             </Button>
           </>
         }
