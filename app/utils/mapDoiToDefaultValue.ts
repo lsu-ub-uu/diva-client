@@ -203,17 +203,17 @@ interface CrossrefReview {
   'revision-round'?: string;
   stage?: 'pre-publication' | 'post-publication';
   recommendation?:
-    | 'major-revision'
-    | 'minor-revision'
-    | 'reject'
-    | 'reject-with-resubmit'
-    | 'accept';
+  | 'major-revision'
+  | 'minor-revision'
+  | 'reject'
+  | 'reject-with-resubmit'
+  | 'accept';
   type?:
-    | 'referee-report'
-    | 'editor-report'
-    | 'author-comment'
-    | 'community-comment'
-    | 'aggregate';
+  | 'referee-report'
+  | 'editor-report'
+  | 'author-comment'
+  | 'community-comment'
+  | 'aggregate';
   'competing-interest-statement'?: string;
   language?: string;
 }
@@ -407,7 +407,7 @@ export const mapDoiToValidationType = async (doi: string) => {
     return undefined;
   }
 
-  return values;
+  return { output: values };
 };
 
 const mapCrossrefTypeToValidationType = (

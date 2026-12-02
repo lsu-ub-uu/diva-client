@@ -10,557 +10,596 @@ const mockCrossrefWork = (message: Record<string, unknown>) => {
   );
 };
 
-/* describe('mapDoiToValidationType', async () => {
-  it.each([
-    ['Article in scientific journal', 'publication_journal-article', true],
-    ['Review article', 'publication_review-article', true],
-    ['Book', 'publication_book', false],
-  ])(
-    'maps Crossref type "%s" to a validation type: %s',
-    (crossrefType, _validationType, shouldMap) => {
-      const data = mapDoiToDefaultValue(crossrefType);
-
-      if (shouldMap) {
-        expect(data).not.toBeUndefined();
-      } else {
-        expect(data).toBeUndefined();
-      }
-    },
-  );
-  it.todo('does not map Book', async () => {
-    expect(mapDoiToDefaultValue('Book')).toBeUndefined();
-  });
-}); */
-describe('non-optional fields', async () => {
-  it.todo('maps publisher', async () => {
-    const doi = '10.1000/example';
-    const maping = mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({});
-  });
-  it('maps title', async () => {
-    const doi = '10.1000/example';
-    const mock = {
-      title: ['Example Title'],
-    };
-    mockCrossrefWork(mock);
-    const maping = await mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({
-      titleInfo: {
-        title: {
-          value: 'Example Title',
-        },
-      },
+describe('mapDoiToDefaultValue', async () => {
+  describe('non-optional fields', async () => {
+    it.todo('maps publisher', async () => {
+      const doi = '10.1000/example';
+      const maping = mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({});
     });
-  });
-  it('maps multiple titles', async () => {
-    const doi = '10.1000/example';
-    const mock = {
-      title: ['Example Title', 'Another Title', 'Third Title'],
-    };
-    mockCrossrefWork(mock);
-    const maping = await mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({
-      titleInfo: {
-        title: {
-          _lang: '',
-          value: 'Example Title',
-        },
-      },
-      titleInfo_type_alternative: [
-        {
-          _lang: '',
-          _type: 'alternative',
-          title: {
-            value: 'Another Title',
+    it('maps title', async () => {
+      const doi = '10.1000/example';
+      const mock = {
+        title: ['Example Title'],
+      };
+      mockCrossrefWork(mock);
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({
+        output: {
+          titleInfo: {
+            title: {
+              value: 'Example Title',
+            },
+          },
+        }
+      });
+    });
+    it('maps multiple titles', async () => {
+      const doi = '10.1000/example';
+      const mock = {
+        title: ['Example Title', 'Another Title', 'Third Title'],
+      };
+      mockCrossrefWork(mock);
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({
+        output: {
+          titleInfo: {
+            title: {
+              _lang: '',
+              value: 'Example Title',
+            },
+          },
+          titleInfo_type_alternative: [
+            {
+              _lang: '',
+              _type: 'alternative',
+              title: {
+                value: 'Another Title',
+              },
+            },
+            {
+              _lang: '',
+              _type: 'alternative',
+              title: {
+                value: 'Third Title',
+              },
+            },
+          ],
+        }
+      });
+    });
+    it.todo('maps references-count', async () => {
+      const doi = '10.1000/example';
+      const maping = mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({});
+    });
+    it.todo('maps is-referenced-by-count', async () => {
+      const doi = '10.1000/example';
+      const maping = mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({});
+    });
+    it.todo('maps prefix', async () => {
+      const doi = '10.1000/example';
+      const maping = mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({});
+    });
+    it('maps DOI', async () => {
+      const doi = '10.1000/example';
+      const mock = {
+        DOI: '10.1000/example',
+      };
+      mockCrossrefWork(mock);
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({
+        output: {
+          doi: '10.1000/example',
+        }
+      });
+    });
+    it('maps URL', async () => {
+      const doi = '10.1000/example';
+      const mock = {
+        url: 'http://example.com',
+      };
+      mockCrossrefWork(mock);
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({
+        output: {
+          url: { value: 'http://example.com' },
+        }
+      });
+    });
+    it.todo('maps member', async () => {
+      const doi = '10.1000/example';
+      const maping = mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({});
+    });
+    it.skip('maps type', async () => {
+      const doi = '10.1000/example';
+      const mock = {
+        type: 'journal-article',
+      };
+      mockCrossrefWork(mock);
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({
+        recordInfo: {
+          validationType: {
+            value: 'publication_journal-article',
           },
         },
-        {
-          _lang: '',
-          _type: 'alternative',
-          title: {
-            value: 'Third Title',
-          },
-        },
-      ],
+      });
     });
-  });
-  it.todo('maps references-count', async () => {
-    const doi = '10.1000/example';
-    const maping = mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({});
-  });
-  it.todo('maps is-referenced-by-count', async () => {
-    const doi = '10.1000/example';
-    const maping = mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({});
-  });
-  it.todo('maps prefix', async () => {
-    const doi = '10.1000/example';
-    const maping = mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({});
-  });
-  it('maps DOI', async () => {
-    const doi = '10.1000/example';
-    const mock = {
-      DOI: '10.1000/example',
-    };
-    mockCrossrefWork(mock);
-    const maping = await mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({
-      doi: '10.1000/example',
-    });
-  });
-  it('maps URL', async () => {
-    const doi = '10.1000/example';
-    const mock = {
-      url: 'http://example.com',
-    };
-    mockCrossrefWork(mock);
-    const maping = await mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({
-      url: { value: 'http://example.com' },
-    });
-  });
-  it.todo('maps member', async () => {
-    const doi = '10.1000/example';
-    const maping = mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({});
-  });
-  it('maps type', async () => {
-    const doi = '10.1000/example';
-    const mock = {
-      type: 'journal-article',
-    };
-    mockCrossrefWork(mock);
-    const maping = await mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({
-      recordInfo: {
-        validationType: {
-          value: 'publication_journal-article',
-        },
-      },
-    });
-  });
-  it('maps created', async () => {
-    const doi = '10.1000/example';
-    const mock = {
-      created: {
-        'date-parts': [[2021, 5, 3]],
-        'date-time': '2021-05-03T13:44:25Z',
-        timestamp: 1620049465000,
-      },
-    };
-    mockCrossrefWork(mock);
-    const maping = await mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual(undefined);
-  });
-  it('maps deposited', async () => {
-    const doi = '10.1000/example';
-    const mock = {
-      deposited: {
-        'date-parts': [[2021, 5, 3]],
-        'date-time': '2021-05-03T13:44:25Z',
-        timestamp: 1620049465000,
-      },
-    };
-    mockCrossrefWork(mock);
-    const maping = await mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual(undefined);
-  });
-  it('maps indexed', async () => {
-    const doi = '10.1000/example';
-    const mock = {
-      indexed: {
-        'date-parts': [[2021, 5, 3]],
-        'date-time': '2021-05-03T13:44:25Z',
-        timestamp: 1620049465000,
-      },
-    };
-    mockCrossrefWork(mock);
-    const maping = await mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual(undefined);
-  });
-  it.todo('maps issued', async () => {
-    const doi = '10.1000/example';
-    const maping = mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({});
-  });
-});
-describe('optional fields', async () => {
-  it.todo('maps posted', async () => {
-    const doi = '10.1000/example';
-    const maping = mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({});
-  });
+    it.each([
+      ['Article in scientific journal', 'journal-article', 'publication_journal-article'],
+      ['Book', 'book', 'publication_book'],
+      ['Unknown type', 'Book', undefined],
+    ])(
+      'only maps Crossref type "%s" to specific validation type',
+      async (_label, crossrefType, validationType) => {
+        const doi = '10.1000/example';
+        mockCrossrefWork({ type: crossrefType });
+        const maping = await mapDoiToDefaultValue(doi);
 
-  it.todo('maps accepted', async () => {
-    const doi = '10.1000/example';
-    const maping = mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({});
+        if (validationType) {
+          expect(maping).toStrictEqual({
+            output: {
+              recordInfo: {
+                validationType: {
+                  value: validationType,
+                },
+              },
+            }
+          });
+        } else {
+          expect(maping).toBeUndefined();
+        }
+      },
+    );
+    it.todo('does not map Book', async () => {
+      expect(mapDoiToDefaultValue('Book')).toBeUndefined();
+    });
+    it('does not map created', async () => {
+      const doi = '10.1000/example';
+      const mock = {
+        created: {
+          'date-parts': [[2021, 5, 3]],
+          'date-time': '2021-05-03T13:44:25Z',
+          timestamp: 1620049465000,
+        },
+      };
+      mockCrossrefWork(mock);
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toBeUndefined();
+    });
+    it('maps deposited', async () => {
+      const doi = '10.1000/example';
+      const mock = {
+        deposited: {
+          'date-parts': [[2021, 5, 3]],
+          'date-time': '2021-05-03T13:44:25Z',
+          timestamp: 1620049465000,
+        },
+      };
+      mockCrossrefWork(mock);
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toBeUndefined();
+    });
+    it('maps indexed', async () => {
+      const doi = '10.1000/example';
+      const mock = {
+        indexed: {
+          'date-parts': [[2021, 5, 3]],
+          'date-time': '2021-05-03T13:44:25Z',
+          timestamp: 1620049465000,
+        },
+      };
+      mockCrossrefWork(mock);
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toBeUndefined();
+    });
+    it.todo('maps issued', async () => {
+      const doi = '10.1000/example';
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({});
+    });
   });
+  describe('optional fields', async () => {
+    it.todo('maps posted', async () => {
+      const doi = '10.1000/example';
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({});
+    });
 
-  it('maps subtitle', async () => {
-    const doi = '10.1000/example';
-    const mock = {
-      subtitle: ['Example SubTitle', 'Another SubTitle', 'Third SubTitle'],
-    };
-    mockCrossrefWork(mock);
-    const maping = await mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({
-      titleInfo: {
-        subtitle: {
-          _lang: '',
-          value: 'Example SubTitle',
-        },
-      },
-      titleInfo_type_alternative: [
-        {
-          _lang: '',
-          _type: 'alternative',
-          subtitle: {
-            value: 'Another SubTitle',
-          },
-        },
-        {
-          _lang: '',
-          _type: 'alternative',
-          subtitle: {
-            value: 'Third SubTitle',
-          },
-        },
-      ],
+    it.todo('maps accepted', async () => {
+      const doi = '10.1000/example';
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({});
     });
-  });
-  it.todo('maps container-title', async () => {
-    const doi = '10.1000/example';
-    const maping = mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({});
-  });
-  it.todo('maps short-container-title', async () => {
-    const doi = '10.1000/example';
-    const maping = mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({});
-  });
-  it.todo('maps group-title', async () => {
-    const doi = '10.1000/example';
-    const maping = mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({});
-  });
-  it('maps issue', async () => {
-    const doi = '10.1000/example';
-    const mock = {
-      issue: '3',
-    };
-    mockCrossrefWork(mock);
-    const maping = await mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({
-      part: {
-        detail_type_issue: {
-          number: { value: '3' },
-        },
-      },
-    });
-  });
-  it('maps volume', async () => {
-    const doi = '10.1000/example';
-    const mock = {
-      volume: '12',
-    };
-    mockCrossrefWork(mock);
-    const maping = await mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({
-      part: {
-        detail_type_volume: {
-          number: { value: '12' },
-        },
-      },
-    });
-  });
-  it('maps page', async () => {
-    const doi = '10.1000/example';
-    const mock = {
-      page: '3-4',
-    };
-    mockCrossrefWork(mock);
-    const maping = await mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({
-      part: {
-        extent: {
-          start: {
-            value: '3',
-          },
-          end: {
-            value: '4',
-          },
-        },
-      },
-    });
-  });
-  it('maps article-number', async () => {
-    const doi = '10.1000/example';
-    const mock = {
-      'article-number': '3',
-    };
-    mockCrossrefWork(mock);
-    const maping = await mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({
-      part: {
-        detail_type_artNo: {
-          number: { value: '3' },
-        },
-      },
-    });
-  });
-  it.todo('maps published-print', async () => {
-    const doi = '10.1000/example';
-    const maping = mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({});
-  });
-  it.todo('maps published-online', async () => {
-    const doi = '10.1000/example';
-    const maping = mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({});
-  });
-  it.todo('maps subject', async () => {
-    const doi = '10.1000/example';
-    const maping = mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({});
-  });
-  it('maps ISSN with issn-type', async () => {
-    const doi = '10.1000/example';
-    const mock = {
-      ISSN: ['0009-9104', '1365-2249'],
-      'issn-type': [
-        {
-          value: '0009-9104',
-          type: 'print',
-        },
-        {
-          value: '1365-2249',
-          type: 'electronic',
-        },
-      ],
-    };
-    mockCrossrefWork(mock);
-    const maping = await mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({
-      identifier_displayLabel_pissn_type_issn: {
-        value: '0009-9104',
-      },
-      identifier_displayLabel_eissn_type_issn: {
-        value: '1365-2249',
-      },
-    });
-  });
-  it('maps ISBN', async () => {
-    const doi = '10.1000/example';
-    const mock = {
-      ISBN: ['978-92-893-8293-9', '978-92-893-8294-6'],
-      'issn-type': [
-        {
-          value: '978-92-893-8293-9',
-          type: 'print',
-        },
-        {
-          value: '1365-2249',
-          type: 'electronic',
-        },
-      ],
-    };
-    mockCrossrefWork(mock);
-    const maping = await mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({
-      identifier_type_isbn: [
-        {
-          _displayLabel: 'print',
-          value: '978-92-893-8293-9',
-        },
-        {
-          _displayLabel: 'online',
-          value: '978-92-893-8294-6',
-        },
-      ],
-    });
-  });
-  it.todo('maps archive', async () => {
-    const doi = '10.1000/example';
-    const maping = mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({});
-  });
 
-  it.todo('maps license', async () => {
-    const doi = '10.1000/example';
-    const maping = mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({});
-  });
+    it('maps subtitle', async () => {
+      const doi = '10.1000/example';
+      const mock = {
+        subtitle: ['Example SubTitle', 'Another SubTitle', 'Third SubTitle'],
+      };
+      mockCrossrefWork(mock);
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({
+        output: {
+          titleInfo: {
+            subtitle: {
+              _lang: '',
+              value: 'Example SubTitle',
+            },
+          },
+          titleInfo_type_alternative: [
+            {
+              _lang: '',
+              _type: 'alternative',
+              subtitle: {
+                value: 'Another SubTitle',
+              },
+            },
+            {
+              _lang: '',
+              _type: 'alternative',
+              subtitle: {
+                value: 'Third SubTitle',
+              },
+            },
+          ],
+        }
+      });
+    });
+    it.todo('maps container-title', async () => {
+      const doi = '10.1000/example';
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({});
+    });
+    it.todo('maps short-container-title', async () => {
+      const doi = '10.1000/example';
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({});
+    });
+    it.todo('maps group-title', async () => {
+      const doi = '10.1000/example';
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({});
+    });
+    it('maps issue', async () => {
+      const doi = '10.1000/example';
+      const mock = {
+        issue: '3',
+      };
+      mockCrossrefWork(mock);
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({
+        output: {
+          part: {
+            detail_type_issue: {
+              number: { value: '3' },
+            },
+          },
+        }
+      });
+    });
+    it('maps volume', async () => {
+      const doi = '10.1000/example';
+      const mock = {
+        volume: '12',
+      };
+      mockCrossrefWork(mock);
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({
+        output: {
+          part: {
+            detail_type_volume: {
+              number: { value: '12' },
+            },
+          },
+        }
+      });
+    });
+    it('maps page', async () => {
+      const doi = '10.1000/example';
+      const mock = {
+        page: '3-4',
+      };
+      mockCrossrefWork(mock);
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({
+        output: {
+          part: {
+            extent: {
+              start: {
+                value: '3',
+              },
+              end: {
+                value: '4',
+              },
+            },
+          },
+        }
+      });
+    });
+    it('maps article-number', async () => {
+      const doi = '10.1000/example';
+      const mock = {
+        'article-number': '3',
+      };
+      mockCrossrefWork(mock);
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({
+        output: {
+          part: {
+            detail_type_artNo: {
+              number: { value: '3' },
+            },
+          },
+        }
+      });
+    });
+    it.todo('maps published-print', async () => {
+      const doi = '10.1000/example';
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({ output: {} });
+    });
+    it.todo('maps published-online', async () => {
+      const doi = '10.1000/example';
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({ output: {} });
+    });
+    it.todo('maps subject', async () => {
+      const doi = '10.1000/example';
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({ output: {} });
+    });
+    it('maps ISSN with issn-type', async () => {
+      const doi = '10.1000/example';
+      const mock = {
+        ISSN: ['0009-9104', '1365-2249'],
+        'issn-type': [
+          {
+            value: '0009-9104',
+            type: 'print',
+          },
+          {
+            value: '1365-2249',
+            type: 'electronic',
+          },
+        ],
+      };
+      mockCrossrefWork(mock);
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({
+        output: {
+          identifier_displayLabel_pissn_type_issn: {
+            value: '0009-9104',
+          },
+          identifier_displayLabel_eissn_type_issn: {
+            value: '1365-2249',
+          },
+        }
+      });
+    });
+    it('maps ISBN', async () => {
+      const doi = '10.1000/example';
+      const mock = {
+        ISBN: ['978-92-893-8293-9', '978-92-893-8294-6'],
+        'issn-type': [
+          {
+            value: '978-92-893-8293-9',
+            type: 'print',
+          },
+          {
+            value: '1365-2249',
+            type: 'electronic',
+          },
+        ],
+      };
+      mockCrossrefWork(mock);
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({
+        output: {
+          identifier_type_isbn: [
+            {
+              _displayLabel: 'print',
+              value: '978-92-893-8293-9',
+            },
+            {
+              _displayLabel: 'online',
+              value: '978-92-893-8294-6',
+            },
+          ],
+        }
+      });
+    });
+    it.todo('maps archive', async () => {
+      const doi = '10.1000/example';
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({ output: {} });
+    });
 
-  it.todo('maps funder', async () => {
-    const doi = '10.1000/example';
-    const maping = mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({});
-  });
+    it.todo('maps license', async () => {
+      const doi = '10.1000/example';
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({ output: {} });
+    });
 
-  it.todo('maps assertion', async () => {
-    const doi = '10.1000/example';
-    const maping = mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({});
-  });
-  it('maps author', async () => {
-    const doi = '10.1000/example';
-    const mock = {
-      author: [
-        {
-          family: 'Efternamn',
-          given: 'Förnamn',
-          ORCID: '0000-0000-0000-0000',
-          'authenticated-orcid': false,
-          affiliation: ['affiliation'],
-        },
-      ],
-    };
-    mockCrossrefWork(mock);
-    const maping = await mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({
-      contributor: {
+    it.todo('maps funder', async () => {
+      const doi = '10.1000/example';
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({ output: {} });
+    });
+
+    it.todo('maps assertion', async () => {
+      const doi = '10.1000/example';
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({ output: {} });
+    });
+    it('maps author', async () => {
+      const doi = '10.1000/example';
+      const mock = {
         author: [
           {
-            familyName: {
-              value: 'Efternamn',
-            },
-            givenName: {
-              value: 'Förnamn',
-            },
-            ORCID: [
+            family: 'Efternamn',
+            given: 'Förnamn',
+            ORCID: '0000-0000-0000-0000',
+            'authenticated-orcid': false,
+            affiliation: ['affiliation'],
+          },
+        ],
+      };
+      mockCrossrefWork(mock);
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({
+        output: {
+          contributor: {
+            author: [
               {
-                value: '0000-0000-0000-0000',
+                familyName: {
+                  value: 'Efternamn',
+                },
+                givenName: {
+                  value: 'Förnamn',
+                },
+                ORCID: [
+                  {
+                    value: '0000-0000-0000-0000',
+                  },
+                ],
               },
             ],
           },
-        ],
-      },
+        }
+      });
     });
-  });
 
-  it('maps up to 50 authors', async () => {
-    const doi = '10.1000/example';
-    const mock = {
-      author: Array.from({ length: 51 }, (_, index) => ({
-        family: `Efternamn${index + 1}`,
-        given: `Förnamn${index + 1}`,
-        ORCID: `0000-0000-0000-${String(index + 1).padStart(4, '0')}`,
-        'authenticated-orcid': false,
-        affiliation: ['affiliation'],
-      })),
-    };
-    mockCrossrefWork(mock);
-    const maping = await mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({
-      contributor: {
-        author: Array.from({ length: 50 }, (_, index) => ({
-          familyName: {
-            value: `Efternamn${index + 1}`,
-          },
-          givenName: {
-            value: `Förnamn${index + 1}`,
-          },
-          ORCID: [
-            {
-              value: `0000-0000-0000-${String(index + 1).padStart(4, '0')}`,
-            },
-          ],
+    it('maps up to 50 authors', async () => {
+      const doi = '10.1000/example';
+      const mock = {
+        author: Array.from({ length: 51 }, (_, index) => ({
+          family: `Efternamn${index + 1}`,
+          given: `Förnamn${index + 1}`,
+          ORCID: `0000-0000-0000-${String(index + 1).padStart(4, '0')}`,
+          'authenticated-orcid': false,
+          affiliation: ['affiliation'],
         })),
-      },
+      };
+      mockCrossrefWork(mock);
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({
+        output: {
+          contributor: {
+            author: Array.from({ length: 50 }, (_, index) => ({
+              familyName: {
+                value: `Efternamn${index + 1}`,
+              },
+              givenName: {
+                value: `Förnamn${index + 1}`,
+              },
+              ORCID: [
+                {
+                  value: `0000-0000-0000-${String(index + 1).padStart(4, '0')}`,
+                },
+              ],
+            })),
+          },
+        }
+      });
+
+      expect(maping?.output).toMatchObject({
+        contributor: {
+          author: expect.not.arrayContaining([
+            {
+              familyName: { value: 'Efternamn51' },
+              givenName: { value: 'Förnamn51' },
+              ORCID: [{ value: '0000-0000-0000-0051' }],
+            },
+          ]),
+        },
+      });
     });
 
-    const contributor = maping?.contributor as
-      { author: unknown[] } | undefined;
-
-    expect(contributor?.author).not.toContainEqual({
-      familyName: { value: 'Efternamn51' },
-      givenName: { value: 'Förnamn51' },
-      ORCID: [{ value: '0000-0000-0000-0051' }],
+    it.todo('maps editor', async () => {
+      const doi = '10.1000/example';
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({});
     });
-  });
+    it.todo('maps chair', async () => {
+      const doi = '10.1000/example';
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({});
+    });
+    it.todo('maps translator', async () => {
+      const doi = '10.1000/example';
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({});
+    });
+    it.todo('maps update-to', async () => {
+      const doi = '10.1000/example';
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({});
+    });
+    it.todo('maps update-policy', async () => {
+      const doi = '10.1000/example';
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({});
+    });
+    it.todo('maps link', async () => {
+      const doi = '10.1000/example';
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({});
+    });
+    it.todo('maps clinical-trial-number', async () => {
+      const doi = '10.1000/example';
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({});
+    });
+    it.todo('maps alternative-id', async () => {
+      const doi = '10.1000/example';
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({});
+    });
+    it.todo('maps reference', async () => {
+      const doi = '10.1000/example';
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({});
+    });
+    it.todo('maps content-domain', async () => {
+      const doi = '10.1000/example';
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({});
+    });
+    it.todo('maps relation', async () => {
+      const doi = '10.1000/example';
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({});
+    });
+    it.todo('maps review', async () => {
+      const doi = '10.1000/example';
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({});
+    });
+    it.todo('maps publisher-location', async () => {
+      const doi = '10.1000/example';
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({});
+    });
+    it.todo('maps original-title', async () => {
+      const doi = '10.1000/example';
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({});
+    });
+    it.todo('maps short-title', async () => {
+      const doi = '10.1000/example';
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({});
+    });
 
-  it.todo('maps editor', async () => {
-    const doi = '10.1000/example';
-    const maping = mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({});
-  });
-  it.todo('maps chair', async () => {
-    const doi = '10.1000/example';
-    const maping = mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({});
-  });
-  it.todo('maps translator', async () => {
-    const doi = '10.1000/example';
-    const maping = mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({});
-  });
-  it.todo('maps update-to', async () => {
-    const doi = '10.1000/example';
-    const maping = mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({});
-  });
-  it.todo('maps update-policy', async () => {
-    const doi = '10.1000/example';
-    const maping = mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({});
-  });
-  it.todo('maps link', async () => {
-    const doi = '10.1000/example';
-    const maping = mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({});
-  });
-  it.todo('maps clinical-trial-number', async () => {
-    const doi = '10.1000/example';
-    const maping = mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({});
-  });
-  it.todo('maps alternative-id', async () => {
-    const doi = '10.1000/example';
-    const maping = mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({});
-  });
-  it.todo('maps reference', async () => {
-    const doi = '10.1000/example';
-    const maping = mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({});
-  });
-  it.todo('maps content-domain', async () => {
-    const doi = '10.1000/example';
-    const maping = mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({});
-  });
-  it.todo('maps relation', async () => {
-    const doi = '10.1000/example';
-    const maping = mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({});
-  });
-  it.todo('maps review', async () => {
-    const doi = '10.1000/example';
-    const maping = mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({});
-  });
-  it.todo('maps publisher-location', async () => {
-    const doi = '10.1000/example';
-    const maping = mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({});
-  });
-  it.todo('maps original-title', async () => {
-    const doi = '10.1000/example';
-    const maping = mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({});
-  });
-  it.todo('maps short-title', async () => {
-    const doi = '10.1000/example';
-    const maping = mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({});
-  });
-
-  it.todo('maps abstract', async () => {
-    const doi = '10.1000/example';
-    const maping = mapDoiToDefaultValue(doi);
-    expect(maping).toStrictEqual({});
+    it.todo('maps abstract', async () => {
+      const doi = '10.1000/example';
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({});
+    });
   });
 });
