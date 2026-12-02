@@ -54,6 +54,7 @@ import { getDependencies } from 'server/dependencies/depencencies';
 import { i18nContext } from 'server/i18n';
 import type { Route } from '../record/+types/recordCreate';
 import css from './record.css?url';
+import { mapDoiToDefaultValue } from '@/utils/mapDoiToDefaultValue';
 
 export const loader = async ({
   request,
@@ -72,6 +73,15 @@ export const loader = async ({
     let validationTypeId = url.searchParams.get('validationType');
     const copyFromRecordId = url.searchParams.get('copyFrom');
     const doiToCopyFrom = url.searchParams.get('doiToCopyFrom');
+    const fetchedDefaultValuesFromDoi = doiToCopyFrom
+      ? await mapDoiToDefaultValue(doiToCopyFrom)
+      : undefined;
+    const doiValidationType = fetchedDefaultValuesFromDoi?.output.recordInfo as
+      { validationType?: { value?: string } } | undefined;
+
+    if (!validationTypeId) {
+      validationTypeId = doiValidationType?.validationType?.value ?? null;
+    }
 
     let recordToCopy: BFFDataRecordData | undefined;
     if (copyFromRecordId) {
@@ -123,10 +133,14 @@ export const loader = async ({
 
     const defaultValues = createDefaultValuesFromFormSchema(
       formDefinition,
-      recordToCopy ? cleanRecordForCopy(recordToCopy?.data) : undefined,
+      {
+        ...fetchedDefaultValuesFromDoi,
+        ...(recordToCopy ? cleanRecordForCopy(recordToCopy.data) : {}),
+      },
       member,
       user,
     );
+    console.log('aaaaaaaa', JSON.stringify(defaultValues, null, 2));
 
     const rootGroupTitleTextId =
       formDefinition.form.tooltip?.title ?? formDefinition.validationTypeId;

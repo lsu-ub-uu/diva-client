@@ -218,7 +218,7 @@ interface CrossrefReview {
   language?: string;
 }
 
-export const mapDoiToValidationType = async (doi: string) => {
+export const mapDoiToDefaultValue = async (doi: string) => {
   const response = await httpClient.get<{ message: CrossrefWork }>(
     `https://api.crossref.org/works/${doi}`,
   );
@@ -283,6 +283,13 @@ export const mapDoiToValidationType = async (doi: string) => {
             subtitle: { value: alternativeSubtitle },
           }),
         );
+      }
+    }
+
+    if (key === 'abstract' && typeof value === 'string') {
+      const paragraphs = mapJatsAbstract(value);
+      if (paragraphs.length > 0) {
+        values.abstract = paragraphs;
       }
     }
 
@@ -461,25 +468,28 @@ export const mapDoiToValidationType = async (doi: string) => {
           const mappedAuthor: Record<string, unknown> = {};
 
           if (typeof author.family === 'string') {
-            mappedAuthor.familyName = { value: author.family };
+            mappedAuthor.namePart_type_family = { value: author.family };
           }
 
           if (typeof author.given === 'string') {
-            mappedAuthor.givenName = { value: author.given };
+            mappedAuthor.namePart_type_given = { value: author.given };
           }
 
           if (typeof author.ORCID === 'string') {
-            mappedAuthor.ORCID = [{ value: author.ORCID }];
+            mappedAuthor.nameIdentifier_type_orcid = {
+              value: cleanOrcid(author.ORCID),
+              _type: 'orcid',
+            };
           }
 
           return mappedAuthor;
         });
 
       if (authors.length > 0) {
-        values.contributor = {
-          ...(values.contributor as Record<string, unknown> | undefined),
-          author: authors,
-        };
+        values.name_type_personal = [
+          ...((values.name_type_personal as unknown[] | undefined) ?? []),
+          ...authors,
+        ];
       }
     }
   }
@@ -510,6 +520,24 @@ const mapCrossrefDate = (
       }),
     },
   };
+};
+
+const mapJatsAbstract = (
+  abstract: string,
+): Array<{ value: string; _lang: string }> => {
+  const value = Array.from(
+    abstract.matchAll(/<jats:p\b[^>]*>([\s\S]*?)<\/jats:p>/g),
+    ([, paragraph]) => paragraph.replace(/<[^>]*>/g, ''),
+  ).join('\n');
+
+  return value.trim() ? [{ value, _lang: '' }] : [];
+};
+
+const cleanOrcid = (orcid: string): string => {
+  const prefix = 'https://orcid.org/';
+  if (!orcid.startsWith(prefix)) return orcid;
+
+  return orcid.slice(prefix.length);
 };
 
 const mapCrossrefTypeToValidationType = (

@@ -1,5 +1,5 @@
 import { it, expect, describe, vi } from 'vitest';
-import { mapDoiToValidationType as mapDoiToDefaultValue } from '../mapDoiToDefaultValue';
+import { mapDoiToDefaultValue } from '../mapDoiToDefaultValue';
 
 const mockCrossrefWork = (message: Record<string, unknown>) => {
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(
@@ -151,12 +151,14 @@ describe('mapDoiToDefaultValue', async () => {
         const maping = await mapDoiToDefaultValue(doi);
 
         if (validationType) {
-          expect(maping?.output).toMatchObject({
-            recordInfo: {
-              validationType: {
-                value: validationType,
+          expect(maping).toMatchObject({
+            output: {
+              recordInfo: {
+                validationType: {
+                  value: validationType,
+                },
               },
-            },
+            }
           });
         } else {
           expect(maping).toBeUndefined();
@@ -533,23 +535,20 @@ describe('mapDoiToDefaultValue', async () => {
       const maping = await mapDoiToDefaultValue(doi);
       expect(maping).toStrictEqual({
         output: {
-          contributor: {
-            author: [
-              {
-                familyName: {
-                  value: 'Efternamn',
-                },
-                givenName: {
-                  value: 'Förnamn',
-                },
-                ORCID: [
-                  {
-                    value: '0000-0000-0000-0000',
-                  },
-                ],
+          name_type_personal: [
+            {
+              namePart_type_family: {
+                value: 'Efternamn',
               },
-            ],
-          },
+              namePart_type_given: {
+                value: 'Förnamn',
+              },
+              nameIdentifier_type_orcid: {
+                value: '0000-0000-0000-0000',
+                "_type": "orcid"
+              },
+            },
+          ],
         }
       });
     });
@@ -569,34 +568,65 @@ describe('mapDoiToDefaultValue', async () => {
       const maping = await mapDoiToDefaultValue(doi);
       expect(maping).toStrictEqual({
         output: {
-          contributor: {
-            author: Array.from({ length: 50 }, (_, index) => ({
-              familyName: {
-                value: `Efternamn${index + 1}`,
-              },
-              givenName: {
-                value: `Förnamn${index + 1}`,
-              },
-              ORCID: [
-                {
-                  value: `0000-0000-0000-${String(index + 1).padStart(4, '0')}`,
-                },
-              ],
-            })),
-          },
+          name_type_personal: Array.from({ length: 50 }, (_, index) => ({
+            namePart_type_family: {
+              value: `Efternamn${index + 1}`,
+            },
+            namePart_type_given: {
+              value: `Förnamn${index + 1}`,
+            },
+            nameIdentifier_type_orcid: {
+              value: `0000-0000-0000-${String(index + 1).padStart(4, '0')}`,
+              "_type": "orcid"
+            },
+          })),
+
         }
       });
 
       expect(maping?.output).toMatchObject({
-        contributor: {
-          author: expect.not.arrayContaining([
+        name_type_personal: expect.not.arrayContaining([
+          {
+            namePart_type_family: { value: 'Efternamn51' },
+            namePart_type_given: { value: 'Förnamn51' },
+            nameIdentifier_type_orcid: { value: '0000-0000-0000-0051', "_type": "orcid" },
+          },
+        ]),
+      });
+    });
+
+    it('maps author with cleaned ORCID if needed', async () => {
+      const doi = '10.1000/example';
+      const mock = {
+        author: [
+          {
+            family: 'Efternamn',
+            given: 'Förnamn',
+            ORCID: 'https://orcid.org/0000-0000-0000-0000',
+            'authenticated-orcid': false,
+            affiliation: ['affiliation'],
+          },
+        ],
+      };
+      mockCrossrefWork(mock);
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({
+        output: {
+          name_type_personal: [
             {
-              familyName: { value: 'Efternamn51' },
-              givenName: { value: 'Förnamn51' },
-              ORCID: [{ value: '0000-0000-0000-0051' }],
+              namePart_type_family: {
+                value: 'Efternamn',
+              },
+              namePart_type_given: {
+                value: 'Förnamn',
+              },
+              nameIdentifier_type_orcid: {
+                value: '0000-0000-0000-0000',
+                "_type": "orcid"
+              },
             },
-          ]),
-        },
+          ],
+        }
       });
     });
 
@@ -732,10 +762,42 @@ describe('mapDoiToDefaultValue', async () => {
       });
     });
 
-    it.todo('maps abstract', async () => {
+    it('maps abstract with a single paragraph', async () => {
       const doi = '10.1000/example';
+      const mock = {
+        abstract: '<jats:title>Summary</jats:title>\n               <jats:p>Autoantibodies related to rheumatoid arthritis (RA), such as anti-citrullinated protein antibodies (ACPA).</jats:p>',
+      };
+      mockCrossrefWork(mock);
       const maping = await mapDoiToDefaultValue(doi);
-      expect(maping).toStrictEqual({});
+      expect(maping).toStrictEqual({
+        output: {
+          abstract: [
+            {
+              value: 'Autoantibodies related to rheumatoid arthritis (RA), such as anti-citrullinated protein antibodies (ACPA).',
+              _lang: '',
+            },
+
+          ],
+        },
+      });
+    });
+    it('maps abstract with a two paragraphs', async () => {
+      const doi = '10.1000/example';
+      const mock = {
+        abstract: '<jats:title>Summary</jats:title>\n               <jats:p>Autoantibodies related to rheumatoid arthritis (RA), such as anti-citrullinated protein antibodies (ACPA).</jats:p><jats:p>Are often detectable in the preclinical period years before arthritis onset. However, events triggering arthritis development remain incompletely known. </jats:p>',
+      };
+      mockCrossrefWork(mock);
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toStrictEqual({
+        output: {
+          abstract: [
+            {
+              value: 'Autoantibodies related to rheumatoid arthritis (RA), such as anti-citrullinated protein antibodies (ACPA).\nAre often detectable in the preclinical period years before arthritis onset. However, events triggering arthritis development remain incompletely known. ',
+              _lang: '',
+            },
+          ],
+        },
+      });
     });
   });
   it.todo('returns error when not found')
