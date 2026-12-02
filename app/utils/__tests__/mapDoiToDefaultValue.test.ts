@@ -443,13 +443,45 @@ describe('mapDoiToDefaultValue', async () => {
     });
     it.todo('maps published-print', async () => {
       const doi = '10.1000/example';
+      const mock = {
+        issued: {
+          'date-parts': [[2021, 3, 24]],
+        },
+      };
+      mockCrossrefWork(mock);
       const maping = await mapDoiToDefaultValue(doi);
-      expect(maping).toStrictEqual({ output: {} });
+      expect(maping).toStrictEqual({
+        output: {
+          originInfo: {
+            dateIssued: {
+              year: { value: '2021' },
+              month: { value: '03' },
+              day: { value: '24' },
+            },
+          },
+        }
+      });
     });
-    it.todo('maps published-online', async () => {
+    it('maps published-online', async () => {
       const doi = '10.1000/example';
+      const mock = {
+        'published-online': {
+          'date-parts': [[2021, 3, 24]],
+        },
+      };
+      mockCrossrefWork(mock);
       const maping = await mapDoiToDefaultValue(doi);
-      expect(maping).toStrictEqual({ output: {} });
+      expect(maping).toStrictEqual({
+        output: {
+          originInfo: {
+            dateOther_type_online: {
+              year: { value: '2021' },
+              month: { value: '03' },
+              day: { value: '24' },
+            },
+          },
+        }
+      });
     });
     it.todo('maps subject', async () => {
       const doi = '10.1000/example';
@@ -577,7 +609,6 @@ describe('mapDoiToDefaultValue', async () => {
                   roleTerm: {
                     value: "aut",
                   },
-                  // repeatId: "0"
                 }
               ],
               affiliation: [

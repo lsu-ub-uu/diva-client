@@ -321,7 +321,10 @@ export const mapDoiToDefaultValue = async (doi: string) => {
     }
 
     if (
-      (key === 'issued' || key === 'posted' || key === 'accepted') &&
+      (key === 'issued' ||
+        key === 'posted' ||
+        key === 'accepted' ||
+        key === 'published-online') &&
       typeof value === 'object' &&
       value !== null
     ) {
@@ -332,7 +335,7 @@ export const mapDoiToDefaultValue = async (doi: string) => {
 
       if (key === 'issued') {
         dateField = 'dateIssued';
-      } else if (key === 'posted') {
+      } else if (key === 'posted' || key === 'published-online') {
         dateField = 'dateOther_type_online';
       } else {
         dateField = 'dateOther_type_accepted';
