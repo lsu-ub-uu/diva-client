@@ -18,6 +18,7 @@
 
 import { createUser } from '@/auth/createUser';
 import { sessionContext } from '@/auth/sessionMiddleware.server';
+import { commitSession, getSessionFromCookie } from '@/auth/sessions.server';
 import { Alert, AlertTitle } from '@/components/Alert/Alert';
 import { RecordForm } from '@/components/Form/RecordForm';
 import {
@@ -73,9 +74,26 @@ export const loader = async ({
     let validationTypeId = url.searchParams.get('validationType');
     const copyFromRecordId = url.searchParams.get('copyFrom');
     const doiToCopyFrom = url.searchParams.get('doiToCopyFrom');
-    const fetchedDefaultValuesFromDoi = doiToCopyFrom
-      ? await mapDoiToDefaultValue(doiToCopyFrom)
-      : undefined;
+    let fetchedDefaultValuesFromDoi: Awaited<
+      ReturnType<typeof mapDoiToDefaultValue>
+    >;
+
+    if (doiToCopyFrom) {
+      try {
+        fetchedDefaultValuesFromDoi = await mapDoiToDefaultValue(doiToCopyFrom);
+      } catch (error) {
+        const session = await getSessionFromCookie(request);
+        session.flash('notification', {
+          ...createNotificationFromHttpError(t, error),
+          summary: t('divaClient_missingDoiText'),
+          id: crypto.randomUUID(),
+        });
+
+        return redirect(`/${recordType}`, {
+          headers: { 'Set-Cookie': await commitSession(session) },
+        });
+      }
+    }
     const doiValidationType = fetchedDefaultValuesFromDoi?.output.recordInfo as
       { validationType?: { value?: string } } | undefined;
 

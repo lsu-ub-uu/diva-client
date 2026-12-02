@@ -942,5 +942,14 @@ describe('mapDoiToDefaultValue', async () => {
       });
     });
   });
-  it.todo('returns error when not found')
+  it('returns error when not found', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response('Resource not found.', { status: 404 }),
+    );
+
+    await expect(mapDoiToDefaultValue('10.1000/example')).rejects.toMatchObject({
+      status: 404,
+      body: 'Resource not found.',
+    });
+  });
 });
