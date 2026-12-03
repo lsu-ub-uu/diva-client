@@ -114,14 +114,19 @@ describe('CreateRecordMenu', () => {
 
     const screen = await render(<RoutesStub />);
 
-    await screen.getByRole('button', { name: 'Skapa från DOI' }).click();
+    await screen
+      .getByRole('button', { name: 'divaClient_createFromDoiText' })
+      .click();
 
     await expect.element(screen.getByRole('dialog')).toBeInTheDocument();
+    await expect
+      .element(screen.getByRole('heading', { name: 'divaClient_enterDoiText' }))
+      .toBeInTheDocument();
     await expect
       .element(screen.getByRole('textbox', { name: 'DOI' }))
       .toBeInTheDocument();
     await expect
-      .element(screen.getByRole('button', { name: 'Avbryt' }))
+      .element(screen.getByRole('button', { name: 'divaClient_cancelText' }))
       .toBeInTheDocument();
   });
 
@@ -145,10 +150,13 @@ describe('CreateRecordMenu', () => {
 
     const screen = await render(<RoutesStub />);
 
-    await screen.getByRole('button', { name: 'Skapa från DOI' }).click();
+    await screen
+      .getByRole('button', { name: 'divaClient_createFromDoiText' })
+      .click();
     await screen.getByRole('textbox', { name: 'DOI' }).fill('10.1234/example');
     await screen
-      .getByRole('button', { name: 'Skapa', exact: true })
+      .getByRole('dialog')
+      .getByRole('button', { name: 'divaClient_createFromDoiText' })
       .click();
 
     await expect
