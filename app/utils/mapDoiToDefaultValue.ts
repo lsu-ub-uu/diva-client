@@ -206,17 +206,17 @@ interface CrossrefReview {
   'revision-round'?: string;
   stage?: 'pre-publication' | 'post-publication';
   recommendation?:
-  | 'major-revision'
-  | 'minor-revision'
-  | 'reject'
-  | 'reject-with-resubmit'
-  | 'accept';
+    | 'major-revision'
+    | 'minor-revision'
+    | 'reject'
+    | 'reject-with-resubmit'
+    | 'accept';
   type?:
-  | 'referee-report'
-  | 'editor-report'
-  | 'author-comment'
-  | 'community-comment'
-  | 'aggregate';
+    | 'referee-report'
+    | 'editor-report'
+    | 'author-comment'
+    | 'community-comment'
+    | 'aggregate';
   'competing-interest-statement'?: string;
   language?: string;
 }
@@ -302,11 +302,9 @@ export const mapDoiToDefaultValue = async (doi: string) => {
 
       if (typeof containerTitle === 'string') {
         const relatedItem = values.relatedItem_type_journal as
-          | Record<string, unknown>
-          | undefined;
+          Record<string, unknown> | undefined;
         const titleInfo = relatedItem?.titleInfo as
-          | Record<string, unknown>
-          | undefined;
+          Record<string, unknown> | undefined;
 
         values.relatedItem_type_journal = {
           ...relatedItem,
@@ -356,9 +354,7 @@ export const mapDoiToDefaultValue = async (doi: string) => {
       value !== null
     ) {
       let dateField:
-        | 'dateIssued'
-        | 'dateOther_type_online'
-        | 'dateOther_type_accepted';
+        'dateIssued' | 'dateOther_type_online' | 'dateOther_type_accepted';
 
       if (key === 'issued') {
         dateField = 'dateIssued';
@@ -368,7 +364,10 @@ export const mapDoiToDefaultValue = async (doi: string) => {
         dateField = 'dateOther_type_accepted';
       }
 
-      const mappedDate = mapCrossrefDate(value as CrossrefPartialDate, dateField);
+      const mappedDate = mapCrossrefDate(
+        value as CrossrefPartialDate,
+        dateField,
+      );
 
       if (mappedDate) {
         values.originInfo = {
@@ -528,14 +527,22 @@ export const mapDoiToDefaultValue = async (doi: string) => {
         )
         .slice(0, 50)
         .map((author) => {
-          const mappedAuthor: Record<string, unknown> = {};
+          const mappedAuthor: Record<string, unknown> = {
+            _type: 'personal',
+          };
 
           if (typeof author.family === 'string') {
-            mappedAuthor.namePart_type_family = { value: author.family };
+            mappedAuthor.namePart_type_family = {
+              value: author.family,
+              _type: 'family',
+            };
           }
 
           if (typeof author.given === 'string') {
-            mappedAuthor.namePart_type_given = { value: author.given };
+            mappedAuthor.namePart_type_given = {
+              value: author.given,
+              _type: 'given',
+            };
           }
 
           if (typeof author.ORCID === 'string') {
@@ -552,19 +559,19 @@ export const mapDoiToDefaultValue = async (doi: string) => {
 
           const mappedRoles = Array.isArray(author.role)
             ? author.role.flatMap((role) => {
-              if (
-                typeof role !== 'object' ||
-                role === null ||
-                !('role' in role) ||
-                typeof role.role !== 'string' ||
-                role.vocabulary !== 'crossref'
-              ) {
-                return [];
-              }
+                if (
+                  typeof role !== 'object' ||
+                  role === null ||
+                  !('role' in role) ||
+                  typeof role.role !== 'string' ||
+                  role.vocabulary !== 'crossref'
+                ) {
+                  return [];
+                }
 
-              const relator = crossrefRoleToRelator[role.role];
-              return relator ? [{ roleTerm: { value: relator } }] : [];
-            })
+                const relator = crossrefRoleToRelator[role.role];
+                return relator ? [{ roleTerm: { value: relator } }] : [];
+              })
             : [];
 
           if (mappedRoles.length > 0) {
@@ -659,7 +666,6 @@ const mapCrossrefTypeToValidationType = (
 
   return validationTypes[crossrefType];
 };
-
 
 /* const fullMapCrossrefTypeToValidationType = (
   crossrefType: string,

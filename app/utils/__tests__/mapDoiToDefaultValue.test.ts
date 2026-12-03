@@ -26,7 +26,7 @@ describe('mapDoiToDefaultValue', async () => {
               namePart_type_publisher: { value: 'Uncontrolled Publisher' },
             },
           ],
-        }
+        },
       });
     });
     it('maps title', async () => {
@@ -43,7 +43,7 @@ describe('mapDoiToDefaultValue', async () => {
               value: 'Example Title',
             },
           },
-        }
+        },
       });
     });
     it('maps lanugage', async () => {
@@ -57,16 +57,16 @@ describe('mapDoiToDefaultValue', async () => {
         output: {
           language: [
             {
-              "languageTerm_authority_iso639-2b_type_code": {
-                value: "eng",
-                _type: "code",
-                _authority: "iso639-2b"
+              'languageTerm_authority_iso639-2b_type_code': {
+                value: 'eng',
+                _type: 'code',
+                _authority: 'iso639-2b',
               },
-            }
+            },
           ],
-        }
+        },
       });
-    })
+    });
     it('maps multiple titles', async () => {
       const doi = '10.1000/example';
       const mock = {
@@ -98,7 +98,7 @@ describe('mapDoiToDefaultValue', async () => {
               },
             },
           ],
-        }
+        },
       });
     });
     it('does not map references, reference-count, references-count or is-referenced-by-count', async () => {
@@ -132,7 +132,7 @@ describe('mapDoiToDefaultValue', async () => {
       expect(maping).toStrictEqual({
         output: {
           doi: '10.1000/example',
-        }
+        },
       });
     });
     it('maps URL', async () => {
@@ -145,7 +145,7 @@ describe('mapDoiToDefaultValue', async () => {
       expect(maping).toStrictEqual({
         output: {
           url: { value: 'http://example.com' },
-        }
+        },
       });
     });
     it('maps member', async () => {
@@ -173,7 +173,11 @@ describe('mapDoiToDefaultValue', async () => {
       });
     }); */
     it.each([
-      ['Article in scientific journal', 'journal-article', 'publication_journal-article'],
+      [
+        'Article in scientific journal',
+        'journal-article',
+        'publication_journal-article',
+      ],
       ['Report', 'report', 'publication_report'],
       ['Non-Cora type', 'standard', undefined],
     ])(
@@ -191,7 +195,7 @@ describe('mapDoiToDefaultValue', async () => {
                   value: validationType,
                 },
               },
-            }
+            },
           });
         } else {
           expect(maping).toBeUndefined();
@@ -255,7 +259,7 @@ describe('mapDoiToDefaultValue', async () => {
               day: { value: '24' },
             },
           },
-        }
+        },
       });
     });
   });
@@ -278,7 +282,7 @@ describe('mapDoiToDefaultValue', async () => {
               day: { value: '24' },
             },
           },
-        }
+        },
       });
     });
 
@@ -300,7 +304,7 @@ describe('mapDoiToDefaultValue', async () => {
               day: { value: '24' },
             },
           },
-        }
+        },
       });
     });
 
@@ -327,7 +331,7 @@ describe('mapDoiToDefaultValue', async () => {
               day: { value: '24' },
             },
           },
-        }
+        },
       });
     });
 
@@ -362,13 +366,13 @@ describe('mapDoiToDefaultValue', async () => {
               },
             },
           ],
-        }
+        },
       });
     });
     it('maps container-title', async () => {
       const doi = '10.1000/example';
       const mock = {
-        'container-title': ['Clinical and Experimental Immunology']
+        'container-title': ['Clinical and Experimental Immunology'],
       };
       mockCrossrefWork(mock);
       const maping = await mapDoiToDefaultValue(doi);
@@ -379,7 +383,7 @@ describe('mapDoiToDefaultValue', async () => {
               title: { value: 'Clinical and Experimental Immunology' },
             },
           },
-        }
+        },
       });
     });
     it.todo('maps short-container-title', async () => {
@@ -406,7 +410,7 @@ describe('mapDoiToDefaultValue', async () => {
               number: { value: '3' },
             },
           },
-        }
+        },
       });
     });
     it('maps volume', async () => {
@@ -423,7 +427,7 @@ describe('mapDoiToDefaultValue', async () => {
               number: { value: '12' },
             },
           },
-        }
+        },
       });
     });
     it('maps page', async () => {
@@ -445,7 +449,7 @@ describe('mapDoiToDefaultValue', async () => {
               },
             },
           },
-        }
+        },
       });
     });
     it('maps article-number', async () => {
@@ -462,7 +466,7 @@ describe('mapDoiToDefaultValue', async () => {
               number: { value: '3' },
             },
           },
-        }
+        },
       });
     });
     it.todo('maps published-print', async () => {
@@ -483,7 +487,7 @@ describe('mapDoiToDefaultValue', async () => {
               day: { value: '24' },
             },
           },
-        }
+        },
       });
     });
     it('maps published-online', async () => {
@@ -504,7 +508,7 @@ describe('mapDoiToDefaultValue', async () => {
               day: { value: '24' },
             },
           },
-        }
+        },
       });
     });
     it('maps subject', async () => {
@@ -524,7 +528,7 @@ describe('mapDoiToDefaultValue', async () => {
               topic: { value: 'Health Sciences' },
             },
           ],
-        }
+        },
       });
     });
     it('maps ISSN with issn-type', async () => {
@@ -552,7 +556,7 @@ describe('mapDoiToDefaultValue', async () => {
           identifier_displayLabel_eissn_type_issn: {
             value: '1365-2249',
           },
-        }
+        },
       });
     });
     it('maps ISBN with isbn-type', async () => {
@@ -584,7 +588,7 @@ describe('mapDoiToDefaultValue', async () => {
               value: '978-92-893-8294-6',
             },
           ],
-        }
+        },
       });
     });
     it.todo('maps archive', async () => {
@@ -635,20 +639,22 @@ describe('mapDoiToDefaultValue', async () => {
             {
               namePart_type_family: {
                 value: 'Efternamn',
+                _type: 'family',
               },
               namePart_type_given: {
                 value: 'Förnamn',
+                _type: 'given',
               },
               nameIdentifier_type_orcid: {
                 value: '0000-0000-0000-0000',
-                "_type": "orcid"
+                _type: 'orcid',
               },
               role: [
                 {
                   roleTerm: {
-                    value: "aut",
+                    value: 'aut',
                   },
-                }
+                },
               ],
               affiliation: [
                 {
@@ -658,9 +664,10 @@ describe('mapDoiToDefaultValue', async () => {
                   namePart: { value: 'University of Test2' },
                 },
               ],
+              _type: 'personal',
             },
           ],
-        }
+        },
       });
     });
 
@@ -711,19 +718,21 @@ describe('mapDoiToDefaultValue', async () => {
       expect(maping).toStrictEqual({
         output: {
           name_type_personal: Array.from({ length: 50 }, (_, index) => ({
+            _type: 'personal',
             namePart_type_family: {
               value: `Efternamn${index + 1}`,
+              _type: 'family',
             },
             namePart_type_given: {
               value: `Förnamn${index + 1}`,
+              _type: 'given',
             },
             nameIdentifier_type_orcid: {
               value: `0000-0000-0000-${String(index + 1).padStart(4, '0')}`,
-              "_type": "orcid"
+              _type: 'orcid',
             },
           })),
-
-        }
+        },
       });
 
       expect(maping?.output).toMatchObject({
@@ -731,7 +740,10 @@ describe('mapDoiToDefaultValue', async () => {
           {
             namePart_type_family: { value: 'Efternamn51' },
             namePart_type_given: { value: 'Förnamn51' },
-            nameIdentifier_type_orcid: { value: '0000-0000-0000-0051', "_type": "orcid" },
+            nameIdentifier_type_orcid: {
+              value: '0000-0000-0000-0051',
+              _type: 'orcid',
+            },
           },
         ]),
       });
@@ -756,19 +768,22 @@ describe('mapDoiToDefaultValue', async () => {
         output: {
           name_type_personal: [
             {
+              _type: 'personal',
               namePart_type_family: {
                 value: 'Efternamn',
+                _type: 'family',
               },
               namePart_type_given: {
                 value: 'Förnamn',
+                _type: 'given',
               },
               nameIdentifier_type_orcid: {
                 value: '0000-0000-0000-0000',
-                "_type": "orcid"
+                _type: 'orcid',
               },
             },
           ],
-        }
+        },
       });
     });
 
@@ -865,7 +880,7 @@ describe('mapDoiToDefaultValue', async () => {
               },
             },
           ],
-        }
+        },
       });
     });
     it('maps short-title', async () => {
@@ -900,14 +915,15 @@ describe('mapDoiToDefaultValue', async () => {
               },
             },
           ],
-        }
+        },
       });
     });
 
     it('maps abstract with a single paragraph', async () => {
       const doi = '10.1000/example';
       const mock = {
-        abstract: '<jats:title>Summary</jats:title>\n               <jats:p>Autoantibodies related to rheumatoid arthritis (RA), such as anti-citrullinated protein antibodies (ACPA).</jats:p>',
+        abstract:
+          '<jats:title>Summary</jats:title>\n               <jats:p>Autoantibodies related to rheumatoid arthritis (RA), such as anti-citrullinated protein antibodies (ACPA).</jats:p>',
       };
       mockCrossrefWork(mock);
       const maping = await mapDoiToDefaultValue(doi);
@@ -915,10 +931,10 @@ describe('mapDoiToDefaultValue', async () => {
         output: {
           abstract: [
             {
-              value: 'Autoantibodies related to rheumatoid arthritis (RA), such as anti-citrullinated protein antibodies (ACPA).',
+              value:
+                'Autoantibodies related to rheumatoid arthritis (RA), such as anti-citrullinated protein antibodies (ACPA).',
               _lang: '',
             },
-
           ],
         },
       });
@@ -926,7 +942,8 @@ describe('mapDoiToDefaultValue', async () => {
     it('maps abstract with a two paragraphs', async () => {
       const doi = '10.1000/example';
       const mock = {
-        abstract: '<jats:title>Summary</jats:title>\n               <jats:p>Autoantibodies related to rheumatoid arthritis (RA), such as anti-citrullinated protein antibodies (ACPA).</jats:p><jats:p>Are often detectable in the preclinical period years before arthritis onset. However, events triggering arthritis development remain incompletely known. </jats:p>',
+        abstract:
+          '<jats:title>Summary</jats:title>\n               <jats:p>Autoantibodies related to rheumatoid arthritis (RA), such as anti-citrullinated protein antibodies (ACPA).</jats:p><jats:p>Are often detectable in the preclinical period years before arthritis onset. However, events triggering arthritis development remain incompletely known. </jats:p>',
       };
       mockCrossrefWork(mock);
       const maping = await mapDoiToDefaultValue(doi);
@@ -934,7 +951,8 @@ describe('mapDoiToDefaultValue', async () => {
         output: {
           abstract: [
             {
-              value: 'Autoantibodies related to rheumatoid arthritis (RA), such as anti-citrullinated protein antibodies (ACPA).\nAre often detectable in the preclinical period years before arthritis onset. However, events triggering arthritis development remain incompletely known. ',
+              value:
+                'Autoantibodies related to rheumatoid arthritis (RA), such as anti-citrullinated protein antibodies (ACPA).\nAre often detectable in the preclinical period years before arthritis onset. However, events triggering arthritis development remain incompletely known. ',
               _lang: '',
             },
           ],
@@ -947,9 +965,11 @@ describe('mapDoiToDefaultValue', async () => {
       new Response('Resource not found.', { status: 404 }),
     );
 
-    await expect(mapDoiToDefaultValue('10.1000/example')).rejects.toMatchObject({
-      status: 404,
-      body: 'Resource not found.',
-    });
+    await expect(mapDoiToDefaultValue('10.1000/example')).rejects.toMatchObject(
+      {
+        status: 404,
+        body: 'Resource not found.',
+      },
+    );
   });
 });

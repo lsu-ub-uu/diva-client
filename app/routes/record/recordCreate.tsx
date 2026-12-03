@@ -158,7 +158,6 @@ export const loader = async ({
       member,
       user,
     );
-    console.log('aaaaaaaa', JSON.stringify(defaultValues, null, 2));
 
     const rootGroupTitleTextId =
       formDefinition.form.tooltip?.title ?? formDefinition.validationTypeId;
@@ -201,7 +200,14 @@ export const action = async ({ context, request }: Route.ActionArgs) => {
   const { auth, flashNotification } = context.get(sessionContext);
   const { t } = context.get(i18nContext);
   const url = new URL(request.url);
-  const validationTypeId = url.searchParams.get('validationType');
+  let validationTypeId = url.searchParams.get('validationType');
+  const doiToCopyFrom = url.searchParams.get('doiToCopyFrom');
+  if (!validationTypeId && doiToCopyFrom) {
+    const defaultValuesFromDoi = await mapDoiToDefaultValue(doiToCopyFrom);
+    const recordInfo = defaultValuesFromDoi?.output.recordInfo as
+      { validationType?: { value?: string } } | undefined;
+    validationTypeId = recordInfo?.validationType?.value ?? null;
+  }
   assertDefined(validationTypeId, 'divaClient_missingValidationTypeIdText');
 
   const dependencies = await getDependencies();
