@@ -1,4 +1,3 @@
-import { httpClient } from '@/cora/httpClient.server';
 import { mapISO639_1_to_ISO639_2b } from '@/utils/mapLanguageCode';
 
 type CrossrefWorkType =
@@ -230,13 +229,21 @@ const crossrefRoleToRelator: Record<string, string> = {
 };
 
 export const mapDoiToDefaultValue = async (doi: string) => {
-  const response = await httpClient.get<{ message: CrossrefWork }>(
-    `https://api.crossref.org/works/${doi}`,
-  );
+  const response = await fetch(`https://api.crossref.org/works/${doi}`);
+  if (!response.ok) {
+    throw Object.assign(
+      new Error(`Request failed with status ${response.status}`),
+      {
+        status: response.status,
+        body: await response.text(),
+      },
+    );
+  }
+  const data = (await response.json()) as { message: CrossrefWork };
 
   const values: Record<string, unknown> = {};
 
-  for (const [key, value] of Object.entries(response.data.message)) {
+  for (const [key, value] of Object.entries(data.message)) {
     if (key === 'title' && Array.isArray(value) && value.length > 0) {
       const [mainTitle, ...alternativeTitles] = value;
 
@@ -439,7 +446,7 @@ export const mapDoiToDefaultValue = async (doi: string) => {
     }
 
     if (key === 'ISSN' && Array.isArray(value)) {
-      const issnTypes = response.data.message['issn-type'] ?? [];
+      const issnTypes = data.message['issn-type'] ?? [];
 
       for (const issn of value) {
         if (typeof issn !== 'string') continue;
@@ -458,7 +465,7 @@ export const mapDoiToDefaultValue = async (doi: string) => {
     }
 
     if (key === 'ISBN' && Array.isArray(value)) {
-      const isbnTypes = response.data.message['issn-type'] ?? [];
+      const isbnTypes = data.message['issn-type'] ?? [];
 
       value.forEach((isbn, index) => {
         if (typeof isbn !== 'string') return;

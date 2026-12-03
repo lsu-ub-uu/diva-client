@@ -91,14 +91,8 @@ describe('record creation action', () => {
     });
   };
 
-  it('uses the DOI validation type when the URL has none', async () => {
-    await expect(
-      submit('?doiToCopyFrom=10.1000/example'),
-    ).rejects.toMatchObject({ status: 503 });
-  });
-
-  it('reports a missing validation type when the DOI has no mapped type', async () => {
-    await expect(submit('?doiToCopyFrom=10.1000/unknown')).rejects.toThrow(
+  it('requires an explicit validation type for DOI submissions', async () => {
+    await expect(submit('?doiToCopyFrom=10.1000/example')).rejects.toThrow(
       'divaClient_missingValidationTypeIdText',
     );
   });

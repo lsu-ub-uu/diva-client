@@ -18,15 +18,16 @@
 
 import { createUser } from '@/auth/createUser';
 import { sessionContext } from '@/auth/sessionMiddleware.server';
-import { commitSession, getSessionFromCookie } from '@/auth/sessions.server';
 import { Alert, AlertTitle } from '@/components/Alert/Alert';
 import { RecordForm } from '@/components/Form/RecordForm';
 import {
   createDefaultValuesFromFormSchema,
+  mergeObjects,
   type RecordData,
 } from '@/components/FormGenerator/defaultValues/defaultValues';
 import { generateYupSchemaFromFormSchema } from '@/components/FormGenerator/validation/yupSchema';
 import { Breadcrumbs } from '@/components/Layout/Breadcrumbs/Breadcrumbs';
+import { CircularLoader } from '@/components/Loader/CircularLoader';
 import { NavigationPanel } from '@/components/NavigationPanel/NavigationPanel';
 import { linksFromFormSchema } from '@/components/NavigationPanel/linksFromFormSchema';
 import { OutputPresentation } from '@/components/OutputPresentation/OutputPresentation';
@@ -73,33 +74,6 @@ export const loader = async ({
 
     let validationTypeId = url.searchParams.get('validationType');
     const copyFromRecordId = url.searchParams.get('copyFrom');
-    const doiToCopyFrom = url.searchParams.get('doiToCopyFrom');
-    let fetchedDefaultValuesFromDoi: Awaited<
-      ReturnType<typeof mapDoiToDefaultValue>
-    >;
-
-    if (doiToCopyFrom) {
-      try {
-        fetchedDefaultValuesFromDoi = await mapDoiToDefaultValue(doiToCopyFrom);
-      } catch (error) {
-        const session = await getSessionFromCookie(request);
-        session.flash('notification', {
-          ...createNotificationFromHttpError(t, error),
-          summary: t('divaClient_missingDoiText'),
-          id: crypto.randomUUID(),
-        });
-
-        return redirect(`/${recordType}`, {
-          headers: { 'Set-Cookie': await commitSession(session) },
-        });
-      }
-    }
-    const doiValidationType = fetchedDefaultValuesFromDoi?.output.recordInfo as
-      { validationType?: { value?: string } } | undefined;
-
-    if (!validationTypeId) {
-      validationTypeId = doiValidationType?.validationType?.value ?? null;
-    }
 
     let recordToCopy: BFFDataRecordData | undefined;
     if (copyFromRecordId) {
@@ -111,6 +85,9 @@ export const loader = async ({
         mode: 'update',
       });
     }
+    const copyFromValues = recordToCopy
+      ? cleanRecordForCopy(recordToCopy.data)
+      : undefined;
 
     if (!validationTypeId) {
       if (!auth) {
@@ -133,6 +110,7 @@ export const loader = async ({
           title: title,
           breadcrumb: title,
           validationTypes,
+          copyFromRoots: Object.keys(copyFromValues ?? {}),
         };
       }
     }
@@ -151,10 +129,7 @@ export const loader = async ({
 
     const defaultValues = createDefaultValuesFromFormSchema(
       formDefinition,
-      {
-        ...fetchedDefaultValuesFromDoi,
-        ...(recordToCopy ? cleanRecordForCopy(recordToCopy.data) : {}),
-      },
+      copyFromValues,
       member,
       user,
     );
@@ -175,12 +150,65 @@ export const loader = async ({
       title,
       breadcrumb,
       validationTypes: null,
+      copyFromRoots: Object.keys(copyFromValues ?? {}),
     };
   } catch (error) {
     logError(error);
     throw createRouteErrorResponse(error);
   }
 };
+
+export const clientLoader = async ({
+  request,
+  serverLoader,
+}: Route.ClientLoaderArgs) => {
+  const url = new URL(request.url);
+  const doiToCopyFrom = url.searchParams.get('doiToCopyFrom');
+  let defaultValuesFromDoi: Awaited<ReturnType<typeof mapDoiToDefaultValue>>;
+  if (doiToCopyFrom) {
+    try {
+      defaultValuesFromDoi = await mapDoiToDefaultValue(doiToCopyFrom);
+    } catch {
+      return { ...(await serverLoader()), doiLookupFailed: true };
+    }
+    if (!url.searchParams.get('validationType')) {
+      const recordInfo = defaultValuesFromDoi?.output.recordInfo as
+        { validationType?: { value?: string } } | undefined;
+      const validationTypeId = recordInfo?.validationType?.value;
+      if (validationTypeId) {
+        url.searchParams.set('validationType', validationTypeId);
+        return redirect(url.search);
+      }
+    }
+  }
+  const serverData = await serverLoader();
+  if (
+    doiToCopyFrom &&
+    !url.searchParams.get('validationType') &&
+    serverData.formDefinition
+  ) {
+    url.searchParams.set(
+      'validationType',
+      serverData.formDefinition.validationTypeId,
+    );
+    return redirect(url.search);
+  }
+  if (!defaultValuesFromDoi || !serverData.defaultValues) {
+    return serverData;
+  }
+  const doiValues = Object.fromEntries(
+    Object.entries(defaultValuesFromDoi).filter(
+      ([root]) => !serverData.copyFromRoots.includes(root),
+    ),
+  );
+  return {
+    ...serverData,
+    defaultValues: mergeObjects(serverData.defaultValues, doiValues),
+  };
+};
+clientLoader.hydrate = true as const;
+
+export const HydrateFallback = () => <CircularLoader />;
 
 const cleanRecordForCopy = (recordData: RecordData) => {
   return Object.fromEntries(
@@ -200,14 +228,7 @@ export const action = async ({ context, request }: Route.ActionArgs) => {
   const { auth, flashNotification } = context.get(sessionContext);
   const { t } = context.get(i18nContext);
   const url = new URL(request.url);
-  let validationTypeId = url.searchParams.get('validationType');
-  const doiToCopyFrom = url.searchParams.get('doiToCopyFrom');
-  if (!validationTypeId && doiToCopyFrom) {
-    const defaultValuesFromDoi = await mapDoiToDefaultValue(doiToCopyFrom);
-    const recordInfo = defaultValuesFromDoi?.output.recordInfo as
-      { validationType?: { value?: string } } | undefined;
-    validationTypeId = recordInfo?.validationType?.value ?? null;
-  }
+  const validationTypeId = url.searchParams.get('validationType');
   assertDefined(validationTypeId, 'divaClient_missingValidationTypeIdText');
 
   const dependencies = await getDependencies();
@@ -296,10 +317,18 @@ export default function CreateRecordRoute({
     null,
   );
   const deferredPreviewData = useDeferredValue(previewData);
+  const doiLookupFailed =
+    'doiLookupFailed' in loaderData && loaderData.doiLookupFailed;
+  const doiErrorAlert = doiLookupFailed && (
+    <Alert severity='error' className='error-alert'>
+      <AlertTitle>{t('divaClient_missingDoiText')}</AlertTitle>
+    </Alert>
+  );
 
   if (!formDefinition) {
     return (
       <main>
+        {doiErrorAlert}
         <h1>{t('divaClient_selectValidationTypeText')}</h1>
         <ValidationTypePicker validationTypes={validationTypes ?? []} />
       </main>
@@ -322,6 +351,7 @@ export default function CreateRecordRoute({
         />
       </aside>
       <main className='record-form grid-col-6 grid-col-xl-9 grid-col-m-12'>
+        {doiErrorAlert}
         {notification && notification.severity === 'error' && (
           <Alert severity={notification.severity} className='error-alert'>
             <AlertTitle>{notification.summary}</AlertTitle>

@@ -18,7 +18,7 @@
 
 import { CreateRecordMenu } from '@/components/CreateRecordMenu/CreateRecordMenu';
 import { render } from 'vitest-browser-react';
-import { createRoutesStub } from 'react-router';
+import { createRoutesStub, useLocation } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
 describe('CreateRecordMenu', () => {
@@ -144,7 +144,16 @@ describe('CreateRecordMenu', () => {
       },
       {
         path: '/diva-output/create',
-        Component: () => <h1>Created from DOI</h1>,
+        Component: () => {
+          const location = useLocation();
+          const doi = new URLSearchParams(location.search).get('doiToCopyFrom');
+          return (
+            <>
+              <h1>Created from DOI</h1>
+              <p>{doi}</p>
+            </>
+          );
+        },
       },
     ]);
 
@@ -162,5 +171,6 @@ describe('CreateRecordMenu', () => {
     await expect
       .element(screen.getByRole('heading', { name: 'Created from DOI' }))
       .toBeInTheDocument();
+    await expect.element(screen.getByText('10.1234/example')).toBeVisible();
   });
 });
