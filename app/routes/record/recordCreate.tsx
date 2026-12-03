@@ -169,7 +169,10 @@ export const clientLoader = async ({
     try {
       defaultValuesFromDoi = await mapDoiToDefaultValue(doiToCopyFrom);
     } catch {
-      return { ...(await serverLoader()), doiLookupFailed: true };
+      return {
+        ...(await serverLoader()),
+        doiLookupFailed: true,
+      };
     }
     if (!url.searchParams.get('validationType')) {
       const recordInfo = defaultValuesFromDoi?.output.recordInfo as
@@ -193,16 +196,19 @@ export const clientLoader = async ({
     );
     return redirect(url.search);
   }
-  if (!defaultValuesFromDoi || !serverData.defaultValues) {
-    return serverData;
+  const doiValues = defaultValuesFromDoi
+    ? Object.fromEntries(
+        Object.entries(defaultValuesFromDoi).filter(
+          ([root]) => !(serverData.copyFromRoots ?? []).includes(root),
+        ),
+      )
+    : undefined;
+  if (!defaultValuesFromDoi || !serverData.defaultValues || !doiValues) {
+    return { ...serverData, ...(doiValues && { doiValues }) };
   }
-  const doiValues = Object.fromEntries(
-    Object.entries(defaultValuesFromDoi).filter(
-      ([root]) => !serverData.copyFromRoots.includes(root),
-    ),
-  );
   return {
     ...serverData,
+    doiValues,
     defaultValues: mergeObjects(serverData.defaultValues, doiValues),
   };
 };
@@ -221,6 +227,64 @@ const cleanRecordForCopy = (recordData: RecordData) => {
         ]),
       ),
     ]),
+  );
+};
+
+const extractDoiValues = (
+  value: unknown,
+  fieldName = '',
+): Array<{ fieldName: string; value: string }> => {
+  if (Array.isArray(value)) {
+    return value.flatMap((item) => extractDoiValues(item, fieldName));
+  }
+  if (typeof value !== 'object' || value === null) return [];
+  if ('value' in value && typeof value.value === 'string') {
+    const displayLabel =
+      '_displayLabel' in value && typeof value._displayLabel === 'string'
+        ? ` (${value._displayLabel})`
+        : '';
+    return [
+      {
+        fieldName: `${getDoiFieldName(fieldName)}${displayLabel}`,
+        value: value.value,
+      },
+    ];
+  }
+  return Object.entries(value).flatMap(([key, nestedValue]) => {
+    if (key.startsWith('_')) return [];
+    if (typeof nestedValue === 'string') {
+      return [{ fieldName: getDoiFieldName(key), value: nestedValue }];
+    }
+    return extractDoiValues(nestedValue, key);
+  });
+};
+
+const getDoiFieldName = (fieldName: string): string => {
+  const fieldLabels: Record<string, string> = {
+    title: 'Title',
+    subtitle: 'Subtitle',
+    topic: 'Subject',
+    namePart_type_publisher: 'Publisher',
+    namePart_type_family: 'Family name',
+    namePart_type_given: 'Given name',
+    nameIdentifier_type_orcid: 'ORCID',
+    'languageTerm_authority_iso639-2b_type_code': 'Language',
+    dateIssued: 'Date issued',
+    dateOther_type_online: 'Online date',
+    dateOther_type_accepted: 'Acceptance date',
+    dateOther_type_retracted: 'Retraction date',
+    identifier_displayLabel_pissn_type_issn: 'Print ISSN',
+    identifier_displayLabel_eissn_type_issn: 'Electronic ISSN',
+    identifier_type_isbn: 'ISBN',
+    doi: 'DOI',
+    url: 'URL',
+  };
+  return (
+    fieldLabels[fieldName] ??
+    fieldName
+      .replace(/^(?:namePart_type_|identifier_type_|detail_type_)/, '')
+      .replaceAll('_', ' ')
+      .replace(/\b\w/g, (letter) => letter.toUpperCase())
   );
 };
 
@@ -319,6 +383,20 @@ export default function CreateRecordRoute({
   const deferredPreviewData = useDeferredValue(previewData);
   const doiLookupFailed =
     'doiLookupFailed' in loaderData && loaderData.doiLookupFailed;
+  const doiValues =
+    'doiValues' in loaderData ? extractDoiValues(loaderData.doiValues) : [];
+  const doiAlert = doiValues.length > 0 && (
+    <Alert severity='neutral' className='error-alert'>
+      <AlertTitle>{t('divaClient_createFromDoiText')}</AlertTitle>
+      <ul>
+        {doiValues.map(({ fieldName, value }, index) => (
+          <li key={`${fieldName}-${index}`}>
+            <strong>{fieldName}:</strong> {value}
+          </li>
+        ))}
+      </ul>
+    </Alert>
+  );
   const doiErrorAlert = doiLookupFailed && (
     <Alert severity='error' className='error-alert'>
       <AlertTitle>{t('divaClient_missingDoiText')}</AlertTitle>
@@ -328,6 +406,7 @@ export default function CreateRecordRoute({
   if (!formDefinition) {
     return (
       <main>
+        {doiAlert}
         {doiErrorAlert}
         <h1>{t('divaClient_selectValidationTypeText')}</h1>
         <ValidationTypePicker validationTypes={validationTypes ?? []} />
@@ -351,6 +430,7 @@ export default function CreateRecordRoute({
         />
       </aside>
       <main className='record-form grid-col-6 grid-col-xl-9 grid-col-m-12'>
+        {doiAlert}
         {doiErrorAlert}
         {notification && notification.severity === 'error' && (
           <Alert severity={notification.severity} className='error-alert'>
