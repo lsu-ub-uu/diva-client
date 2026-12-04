@@ -131,7 +131,9 @@ describe('mapDoiToDefaultValue', async () => {
       const maping = await mapDoiToDefaultValue(doi);
       expect(maping).toStrictEqual({
         output: {
-          doi: '10.1000/example',
+          identifier_type_doi: {
+            value: '10.1000/example',
+          },
         },
       });
     });

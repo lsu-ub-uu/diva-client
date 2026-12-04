@@ -43,7 +43,7 @@ export default [
   route('binary/:id/:name', 'routes/resourceRoutes/binary.ts'),
   route('sitemap.xml', 'routes/resourceRoutes/sitemap/sitemap.ts'),
   route('robots.txt', 'routes/resourceRoutes/robots/robots.ts'),
-  route('validatedoi/:doi', 'routes/resourceRoutes/validateDoi.ts'),
+  route('validatedoi', 'routes/resourceRoutes/validateDoi.ts'),
 
   /* Dev pages */
   route('design-system', 'routes/docs/designSystem.tsx'),

@@ -276,7 +276,7 @@ const mapLanguage = (
 const mapDoi = (
   value: CrossrefWork['DOI'],
 ): Record<string, unknown> | undefined =>
-  typeof value === 'string' ? { doi: value } : undefined;
+  typeof value === 'string' ? { identifier_type_doi: { value } } : undefined;
 
 const mapDate = (
   key: 'issued' | 'posted' | 'accepted' | 'published-online',

@@ -18,7 +18,7 @@
 
 import { CreateRecordMenu } from '@/components/CreateRecordMenu/CreateRecordMenu';
 import { render } from 'vitest-browser-react';
-import { createRoutesStub, useLocation } from 'react-router';
+import { createRoutesStub, redirect, useLocation } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
 describe('CreateRecordMenu', () => {
@@ -130,6 +130,39 @@ describe('CreateRecordMenu', () => {
       .toBeInTheDocument();
   });
 
+  it('marks the DOI input invalid when DOI validation fails', async () => {
+    const RoutesStub = createRoutesStub([
+      {
+        path: '/',
+        Component: () => (
+          <CreateRecordMenu
+            recordType='diva-output'
+            validationTypes={[{ value: 'someValue', label: 'someLabel' }]}
+            recordTypeTextId={'id'}
+          />
+        ),
+      },
+      {
+        path: '/validatedoi',
+        loader: () => ({ alert: { summary: 'DOI validation failed' } }),
+        Component: () => null,
+      },
+    ]);
+
+    const screen = await render(<RoutesStub />);
+
+    await screen.getByRole('button', { name: 'Open dialog' }).click();
+    await screen.getByRole('textbox', { name: 'DOI' }).fill('invalid-doi');
+    await screen.getByRole('button', { name: 'Submit' }).click();
+
+    await expect
+      .element(screen.getByRole('textbox', { name: 'DOI' }))
+      .toHaveAttribute('aria-invalid', 'true');
+    await expect
+      .element(screen.getByText('DOI validation failed'))
+      .toBeVisible();
+  });
+
   it('navigates to create with the entered DOI', async () => {
     const RoutesStub = createRoutesStub([
       {
@@ -155,18 +188,19 @@ describe('CreateRecordMenu', () => {
           );
         },
       },
+      {
+        path: '/validatedoi',
+        loader: () =>
+          redirect('/diva-output/create?doiToCopyFrom=10.1234%2Fexample'),
+        Component: () => null,
+      },
     ]);
 
     const screen = await render(<RoutesStub />);
 
-    await screen
-      .getByRole('button', { name: 'divaClient_createFromDoiText' })
-      .click();
+    await screen.getByRole('button', { name: 'Open dialog' }).click();
     await screen.getByRole('textbox', { name: 'DOI' }).fill('10.1234/example');
-    await screen
-      .getByRole('dialog')
-      .getByRole('button', { name: 'divaClient_createFromDoiText' })
-      .click();
+    await screen.getByRole('button', { name: 'Submit' }).click();
 
     await expect
       .element(screen.getByRole('heading', { name: 'Created from DOI' }))

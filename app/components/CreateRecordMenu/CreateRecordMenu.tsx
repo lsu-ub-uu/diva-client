@@ -17,21 +17,15 @@
  */
 
 import type { Option } from '@/components';
-import { Button } from '@/components/Button/Button';
-import {
-  ConfirmDialog,
-  useConfirmDialog,
-} from '@/components/ConfirmDialog/ConfirmDialog';
-import { Fieldset } from '@/components/Input/Fieldset';
-import { Input } from '@/components/Input/Input';
+import { useConfirmDialog } from '@/components/ConfirmDialog/ConfirmDialog';
+import { CreateIcon, DoiIcon } from '@/icons/icons';
 import { ActionBar } from '@/routes/record/ActionBar/ActionBar';
 import { ActionBarButton } from '@/routes/record/ActionBar/ActionBarButton';
-import { CreateIcon, DoiIcon } from '@/icons/icons';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate } from 'react-router';
+import { Link, useFetcher, useNavigate } from 'react-router';
 import { Menu, useMenu } from '../Menu/Menu';
 import { MenuItem } from '../Menu/MenuItem';
+import { CreateFromDoiDialog } from './CreateFromDoiDialog';
 
 interface CreateRecordMenuProps {
   recordType?: string;
@@ -48,7 +42,7 @@ export const CreateRecordMenu = ({
   const navigate = useNavigate();
   const { menuProps, triggerProps } = useMenu();
   const { showConfirmDialog, confirmDialogRef } = useConfirmDialog();
-  const [doi, setDoi] = useState('');
+  const fetcher = useFetcher();
 
   if (validationTypes === null || validationTypes.length === 0) {
     return null;
@@ -62,23 +56,19 @@ export const CreateRecordMenu = ({
     showConfirmDialog(() => undefined);
   };
 
-  const navigateFromDoi = () => {
-    const doiToCopyFrom = doi.trim();
-    if (!doiToCopyFrom) return;
-
-    setDoi('');
-
-    navigate({
-      pathname: `/${recordType}/create`,
-      search: `?${new URLSearchParams({ doiToCopyFrom })}`,
-    });
-  };
-
   const doiButton =
     recordType === 'diva-output' ? (
-      <ActionBarButton icon={<DoiIcon />} onAction={openDoiDialog}>
+      /*       <ActionBarButton icon={<DoiIcon />} onAction={openDoiDialog}>
         {t('divaClient_createFromDoiText')}
-      </ActionBarButton>
+      </ActionBarButton> */
+
+      <button
+        type='button'
+        command='show-modal'
+        commandfor='create-from-doi-dialog'
+      >
+        Open dialog
+      </button>
     ) : null;
 
   const createAction =
@@ -113,34 +103,25 @@ export const CreateRecordMenu = ({
         {doiButton}
         {createAction}
       </ActionBar>
-
-      <ConfirmDialog
-        ref={confirmDialogRef}
-        headingText={t('divaClient_enterDoiText')}
-        actions={
-          <>
-            <Button variant='secondary' value='cancel' type='submit'>
-              {t('divaClient_cancelText')}
-            </Button>
-            <Button
-              variant='primary'
-              value='confirm'
-              type='submit'
-              onClick={navigateFromDoi}
-            >
-              {t('divaClient_createFromDoiText')}
-            </Button>
-          </>
-        }
-      >
-        <Fieldset label='DOI'>
-          <Input
-            value={doi}
-            onChange={(event) => setDoi(event.target.value)}
-            placeholder='10.xxxx/example'
-          />
-        </Fieldset>
-      </ConfirmDialog>
+      <CreateFromDoiDialog />
     </>
   );
 };
+
+/* actions={
+  <>
+    <fetcher.Form method='GET'>
+      <Button variant='secondary' value='cancel' type='submit'>
+        {t('divaClient_cancelText')}
+      </Button>
+      <Button
+        variant='primary'
+        value='confirm'
+        type='submit'
+        onClick={navigateFromDoi}
+      >
+        {t('divaClient_createFromDoiText')}
+      </Button>
+    </fetcher.Form>
+  </>
+} */

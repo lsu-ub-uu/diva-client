@@ -1,5 +1,5 @@
 import { useCallback, useRef, type ReactNode, type Ref } from 'react';
-import styles from './ConfirmDialog.module.css';
+import styles from './Dialog.module.css';
 
 interface ConfirmDialogProps {
   headingText: string;
