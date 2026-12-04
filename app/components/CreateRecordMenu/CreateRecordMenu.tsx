@@ -74,38 +74,44 @@ export const CreateRecordMenu = ({
     });
   };
 
+  const doiButton =
+    recordType === 'diva-output' ? (
+      <ActionBarButton icon={<DoiIcon />} onAction={openDoiDialog}>
+        {t('divaClient_createFromDoiText')}
+      </ActionBarButton>
+    ) : null;
+
+  const createAction =
+    validationTypes.length === 1 ? (
+      <ActionBarButton
+        icon={<CreateIcon />}
+        as={Link}
+        to={`create?validationType=${validationTypes[0].value}`}
+      >
+        {buttonText}
+      </ActionBarButton>
+    ) : (
+      <>
+        <ActionBarButton icon={<CreateIcon />} {...triggerProps}>
+          {buttonText}
+        </ActionBarButton>
+        <Menu {...menuProps} useFilter title={'Välj valideringstyp'}>
+          {validationTypes.map((option) => (
+            <MenuItem key={option.value} text={t(option.label)}>
+              <Link to={`create?validationType=${option.value}`}>
+                {t(option.label)}
+              </Link>
+            </MenuItem>
+          ))}
+        </Menu>
+      </>
+    );
+
   return (
     <>
       <ActionBar>
-        {recordType === 'diva-output' ? (
-          <ActionBarButton icon={<DoiIcon />} onAction={openDoiDialog}>
-            {t('divaClient_createFromDoiText')}
-          </ActionBarButton>
-        ) : null}
-        {validationTypes.length === 1 ? (
-          <ActionBarButton
-            icon={<CreateIcon />}
-            as={Link}
-            to={`create?validationType=${validationTypes[0].value}`}
-          >
-            {buttonText}
-          </ActionBarButton>
-        ) : (
-          <>
-            <ActionBarButton icon={<CreateIcon />} {...triggerProps}>
-              {buttonText}
-            </ActionBarButton>
-            <Menu {...menuProps} useFilter title={'Välj valideringstyp'}>
-              {validationTypes.map((option) => (
-                <MenuItem key={option.value} text={t(option.label)}>
-                  <Link to={`create?validationType=${option.value}`}>
-                    {t(option.label)}
-                  </Link>
-                </MenuItem>
-              ))}
-            </Menu>
-          </>
-        )}
+        {doiButton}
+        {createAction}
       </ActionBar>
 
       <ConfirmDialog
