@@ -206,10 +206,10 @@ const mapPublisher = (
 ): Record<string, unknown> | undefined =>
   typeof value === 'string'
     ? {
-        name_otherType_publisher_type_corporate: [
-          { namePart_type_publisher: { value } },
-        ],
-      }
+      name_otherType_publisher_type_corporate: [
+        { namePart_type_publisher: { value } },
+      ],
+    }
     : undefined;
 
 const mapLanguage = (
@@ -217,16 +217,16 @@ const mapLanguage = (
 ): Record<string, unknown> | undefined =>
   typeof value === 'string'
     ? {
-        language: [
-          {
-            'languageTerm_authority_iso639-2b_type_code': {
-              value: mapISO639_1_to_ISO639_2b(value),
-              _type: 'code',
-              _authority: 'iso639-2b',
-            },
+      language: [
+        {
+          'languageTerm_authority_iso639-2b_type_code': {
+            value: mapISO639_1_to_ISO639_2b(value),
+            _type: 'code',
+            _authority: 'iso639-2b',
           },
-        ],
-      }
+        },
+      ],
+    }
     : undefined;
 
 const mapDoi = (
@@ -276,12 +276,12 @@ const mapUpdates = (
 
   return mappedDates.length > 0
     ? {
-        originInfo: mappedDates.reduce(
-          (mergedDates, mappedDate) =>
-            mergeMappedValues(mergedDates, mappedDate),
-          {},
-        ),
-      }
+      originInfo: mappedDates.reduce(
+        (mergedDates, mappedDate) =>
+          mergeMappedValues(mergedDates, mappedDate),
+        {},
+      ),
+    }
     : undefined;
 };
 

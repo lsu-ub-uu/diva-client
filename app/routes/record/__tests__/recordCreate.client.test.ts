@@ -1,225 +1,259 @@
-import { clientLoader } from '@/routes/record/recordCreate';
-import { createMemoryRouter, RouterContextProvider } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { sessionContext } from '@/auth/sessionMiddleware.server';
+import { getDoiFieldLabelKeys, loader } from '@/routes/record/recordCreate';
+import { RouterContextProvider } from 'react-router';
+import { i18nContext } from 'server/i18n';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-describe('record creation client loader', () => {
-  it.each([
-    ['/divaclient', 'journal-article', 'publication_journal-article'],
-    ['/divaclient', 'unknown', 'selectedType'],
-    ['/', 'journal-article', 'publication_journal-article'],
-    ['/', 'unknown', 'selectedType'],
-  ])(
-    'keeps the correct path with basename %s and DOI type %s',
-    async (basename, type, expectedType) => {
-      vi.stubGlobal(
-        'fetch',
-        async () =>
-          new Response(JSON.stringify({ message: { type } }), {
-            headers: { 'Content-Type': 'application/json' },
-          }),
-      );
-      const router = createMemoryRouter(
-        [
-          { path: '/start' },
-          {
-            path: '/:recordType/create',
-            loader: ({ request, params }) =>
-              clientLoader({
-                request,
-                url: new URL(request.url),
-                params: { recordType: params.recordType! },
-                pattern: '/:recordType/create',
-                context: new RouterContextProvider(),
-                serverLoader: async () =>
-                  ({
-                    formDefinition: { validationTypeId: 'selectedType' },
-                  }) as never,
-              }),
-          },
-        ],
-        {
-          basename,
-          initialEntries: [`${basename === '/' ? '' : basename}/start`],
+const {
+    createDefaultValuesMock,
+    getFormDefinitionMock,
+    getRecordMock,
+    mapDoiMock,
+    commitSessionMock,
+    getSessionFromCookieMock,
+    sessionFlashMock,
+} = vi.hoisted(() => ({
+    createDefaultValuesMock: vi.fn(),
+    getFormDefinitionMock: vi.fn(
+        (dependencies: unknown, validationTypeId: string, mode: string) => {
+            void dependencies;
+            void mode;
+            return {
+                validationTypeId,
+                form: { tooltip: { title: 'recordTitle' } },
+            };
         },
-      );
+    ),
+    getRecordMock: vi.fn(),
+    mapDoiMock: vi.fn(),
+    commitSessionMock: vi.fn(),
+    getSessionFromCookieMock: vi.fn(),
+    sessionFlashMock: vi.fn(),
+}));
 
-      await router.navigate(
-        '/diva-output/create?doiToCopyFrom=10.1000%2Fexample',
-      );
+vi.mock('@/auth/sessions.server', () => ({
+    commitSession: (...args: unknown[]) => commitSessionMock(...args),
+    getSessionFromCookie: (...args: unknown[]) =>
+        getSessionFromCookieMock(...args),
+}));
 
-      expect(router.state.errors).toBeNull();
-      expect(router.state.location.pathname).toBe(
-        `${basename === '/' ? '' : basename}/diva-output/create`,
-      );
-      const searchParams = new URLSearchParams(router.state.location.search);
-      expect(searchParams.get('doiToCopyFrom')).toBe('10.1000/example');
-      expect(searchParams.get('validationType')).toBe(expectedType);
-      router.dispose();
+vi.mock('server/dependencies/depencencies', () => ({
+    getDependencies: async () => ({
+        recordTypePool: { get: () => ({ textId: 'output' }) },
+    }),
+}));
+
+vi.mock('@/auth/createUser', () => ({ createUser: () => undefined }));
+
+vi.mock('@/utils/getMemberFromHostname', () => ({
+    getMemberFromHostname: () => undefined,
+}));
+
+vi.mock('@/utils/mapDoiToDefaultValue', () => ({
+    mapDoiToDefaultValue: (...args: unknown[]) => mapDoiMock(...args),
+}));
+
+vi.mock('@/data/getValidationTypes.server', () => ({
+    getValidationTypes: () => [
+        { value: 'type-a', label: 'Type A' },
+        { value: 'type-b', label: 'Type B' },
+    ],
+}));
+
+vi.mock('@/data/getFormDefinitionByValidationTypeId.server', () => ({
+    getFormDefinitionByValidationTypeId: (
+        dependencies: unknown,
+        validationTypeId: string,
+        mode: string,
+    ) => getFormDefinitionMock(dependencies, validationTypeId, mode),
+}));
+
+vi.mock('@/data/getRecordByRecordTypeAndRecordId.server', () => ({
+    getRecordByRecordTypeAndRecordId: (...args: unknown[]) =>
+        getRecordMock(...args),
+}));
+
+vi.mock(
+    '@/components/FormGenerator/defaultValues/defaultValues',
+    async (importOriginal) => {
+        const actual =
+            await importOriginal<
+                typeof import('@/components/FormGenerator/defaultValues/defaultValues')
+            >();
+        return {
+            ...actual,
+            createDefaultValuesFromFormSchema: (...args: unknown[]) =>
+                createDefaultValuesMock(...args),
+        };
     },
-  );
+);
 
-  it('adds the DOI validation type to the create URL', async () => {
-    vi.stubGlobal(
-      'fetch',
-      async () =>
-        new Response(JSON.stringify({ message: { type: 'journal-article' } }), {
-          headers: { 'Content-Type': 'application/json' },
-        }),
+const createLoaderArgs = (
+    search: string,
+    auth: unknown = undefined,
+    pathname = '/diva-output/create',
+) => {
+    const request = new Request(`http://localhost${pathname}${search}`);
+    const context = new RouterContextProvider();
+    context.set(
+        sessionContext,
+        { auth, notification: undefined } as never,
     );
-    const request = new Request(
-      'http://localhost/diva-output/create?doiToCopyFrom=10.1000%2Fexample',
-    );
-
-    const result = await clientLoader({
-      request,
-      url: new URL(request.url),
-      pattern: '/:recordType/create',
-      context: new RouterContextProvider(),
-      params: { recordType: 'diva-output' },
-      serverLoader: async () => {
-        throw new Error('Server loader should not run before redirect');
-      },
-    });
-
-    expect(result).toBeInstanceOf(Response);
-    const location = new URL(
-      (result as Response).headers.get('Location')!,
-      request.url,
-    );
-    expect(location.searchParams.get('doiToCopyFrom')).toBe('10.1000/example');
-    expect(location.searchParams.get('validationType')).toBe(
-      'publication_journal-article',
-    );
-  });
-
-  it('merges DOI values into the server defaults when the type is known', async () => {
-    vi.stubGlobal(
-      'fetch',
-      async () =>
-        new Response(
-          JSON.stringify({
-            message: { type: 'journal-article', title: ['Imported title'] },
-          }),
-          { headers: { 'Content-Type': 'application/json' } },
-        ),
-    );
-    const request = new Request(
-      'http://localhost/diva-output/create?doiToCopyFrom=10.1000%2Fexample&validationType=publication_journal-article',
-    );
-    const serverData = {
-      formDefinition: { validationTypeId: 'publication_journal-article' },
-      copyFromRoots: [],
-      defaultValues: {
-        output: { titleInfo: { title: { value: '' } }, other: 'preserved' },
-      },
+    context.set(i18nContext, { t: (key: string) => key } as never);
+    return {
+        request,
+        url: new URL(request.url),
+        context,
+        params: { recordType: 'diva-output' },
+        pattern: '/:recordType/create',
     };
+};
 
-    const result = await clientLoader({
-      request,
-      url: new URL(request.url),
-      pattern: '/:recordType/create',
-      context: new RouterContextProvider(),
-      params: { recordType: 'diva-output' },
-      serverLoader: async () => serverData as never,
+describe('record creation regular loader', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
     });
 
-    expect(result).toMatchObject({
-      doiValues: {
-        output: { titleInfo: { title: { value: 'Imported title' } } },
-      },
-      defaultValues: {
-        output: {
-          titleInfo: { title: { value: 'Imported title' } },
-          other: 'preserved',
-        },
-      },
+    afterEach(() => {
+        vi.unstubAllGlobals();
     });
-  });
 
-  it('keeps copied record values ahead of DOI values', async () => {
-    vi.stubGlobal(
-      'fetch',
-      async () =>
-        new Response(
-          JSON.stringify({
-            message: { type: 'journal-article', title: ['Imported title'] },
-          }),
-          { headers: { 'Content-Type': 'application/json' } },
-        ),
-    );
-    const request = new Request(
-      'http://localhost/diva-output/create?copyFrom=123&doiToCopyFrom=10.1000%2Fexample&validationType=publication_journal-article',
-    );
-    const result = await clientLoader({
-      request,
-      url: new URL(request.url),
-      pattern: '/:recordType/create',
-      context: new RouterContextProvider(),
-      params: { recordType: 'diva-output' },
-      serverLoader: async () =>
-        ({
-          copyFromRoots: ['output'],
-          defaultValues: {
+    it('uses the DOI validation type to load the form', async () => {
+        mapDoiMock.mockResolvedValue({
+            output: {
+                recordInfo: {
+                    validationType: { value: 'publication_journal-article' },
+                },
+            },
+        });
+        const args = createLoaderArgs(
+            '?doiToCopyFrom=10.1111%2Fcei.13591',
+            undefined,
+            '/divaclient/diva-output/create.data',
+        );
+
+        const result = await loader(args);
+
+        expect(result).toMatchObject({
+            formDefinition: { validationTypeId: 'publication_journal-article' },
+        });
+        expect(getFormDefinitionMock).toHaveBeenCalledWith(
+            expect.anything(),
+            'publication_journal-article',
+            'create',
+        );
+    });
+
+    it('merges DOI values into defaults when the type is selected', async () => {
+        mapDoiMock.mockResolvedValue({
+            output: {
+                titleInfo: { title: { value: 'Imported title' } },
+            },
+        });
+        createDefaultValuesMock.mockImplementation(
+            (_form: unknown, values: unknown) => values,
+        );
+
+        const result = await loader(
+            createLoaderArgs(
+                '?doiToCopyFrom=10.1000%2Fexample&validationType=publication_journal-article',
+            ),
+        );
+
+        expect(result).toMatchObject({
+            defaultValues: {
+                output: {
+                    titleInfo: { title: { value: 'Imported title' } },
+                },
+            },
+        });
+    });
+
+    it('keeps copied record roots ahead of DOI values', async () => {
+        mapDoiMock.mockResolvedValue({
+            output: {
+                titleInfo: { title: { value: 'Imported title' } },
+            },
+        });
+        const copiedValues = {
             output: { titleInfo: { title: { value: 'Copied title' } } },
-          },
-        }) as never,
+        };
+        createDefaultValuesMock.mockImplementation(
+            (_form: unknown, copyFromValues: unknown) =>
+                copyFromValues ?? copiedValues,
+        );
+        getRecordMock.mockResolvedValue({ data: copiedValues });
+
+        const result = await loader(
+            createLoaderArgs(
+                '?copyFrom=123&doiToCopyFrom=10.1000%2Fexample&validationType=publication_journal-article',
+            ),
+        );
+
+        expect(result).toMatchObject({
+            defaultValues: copiedValues,
+        });
     });
 
-    expect(result).toMatchObject({
-      defaultValues: {
-        output: { titleInfo: { title: { value: 'Copied title' } } },
-      },
-    });
-  });
+    it('redirects to search and flashes an error for an unsuccessful DOI lookup', async () => {
+        mapDoiMock.mockRejectedValue(new Error('Not found'));
+        getSessionFromCookieMock.mockResolvedValue({ flash: sessionFlashMock });
+        commitSessionMock.mockResolvedValue('session-cookie');
 
-  it('returns an unsuccessful DOI lookup without adding a URL parameter', async () => {
-    vi.stubGlobal(
-      'fetch',
-      async () => new Response('Not found', { status: 404 }),
-    );
-    const request = new Request(
-      'http://localhost/diva-output/create?doiToCopyFrom=10.1000%2Fmissing',
-    );
-    const result = await clientLoader({
-      request,
-      url: new URL(request.url),
-      pattern: '/:recordType/create',
-      context: new RouterContextProvider(),
-      params: { recordType: 'diva-output' },
-      serverLoader: async () => ({ validationTypes: [] }) as never,
-    });
+        const result = await loader(
+            createLoaderArgs(
+                '?doiToCopyFrom=10.1000%2Fmissing&validationType=publication_journal-article',
+            ),
+        );
 
-    expect(result).toMatchObject({
-      validationTypes: [],
-      doiLookupFailed: true,
+        expect(result).toBeInstanceOf(Response);
+        const response = result as Response;
+        const location = new URL(
+            response.headers.get('Location')!,
+            'http://localhost',
+        );
+        expect(location.pathname).toBe('/diva-output');
+        expect(response.headers.get('Set-Cookie')).toBe('session-cookie');
+        expect(sessionFlashMock).toHaveBeenCalledWith(
+            'notification',
+            expect.objectContaining({
+                severity: 'error',
+                summary: 'divaClient_missingDoiText',
+            }),
+        );
     });
-  });
+});
 
-  it('adds the server-selected type when the DOI type is unsupported', async () => {
-    vi.stubGlobal(
-      'fetch',
-      async () =>
-        new Response(JSON.stringify({ message: { type: 'unknown' } }), {
-          headers: { 'Content-Type': 'application/json' },
-        }),
-    );
-    const request = new Request(
-      'http://localhost/diva-output/create?doiToCopyFrom=10.1000%2Fexample',
-    );
-    const result = await clientLoader({
-      request,
-      url: new URL(request.url),
-      pattern: '/:recordType/create',
-      context: new RouterContextProvider(),
-      params: { recordType: 'diva-output' },
-      serverLoader: async () =>
-        ({ formDefinition: { validationTypeId: 'selectedType' } }) as never,
+describe('getDoiFieldLabelKeys', () => {
+    it('gets DOI field label keys from the selected form schema', () => {
+        const formComponent = {
+            name: 'root',
+            type: 'group',
+            label: 'rootLabelTextId',
+            showLabel: true,
+            components: [
+                {
+                    name: 'title',
+                    type: 'textVariable',
+                    label: 'translatedTitleTextId',
+                    showLabel: true,
+                    inputType: 'input',
+                },
+                {
+                    name: 'namePart',
+                    type: 'textVariable',
+                    label: 'translatedGivenNameTextId',
+                    showLabel: true,
+                    inputType: 'input',
+                    attributes: [{ name: 'type', finalValue: 'given' }],
+                },
+            ],
+        } as never;
+
+        expect(getDoiFieldLabelKeys(formComponent)).toEqual({
+            root: 'rootLabelTextId',
+            title: 'translatedTitleTextId',
+            namePart_type_given: 'translatedGivenNameTextId',
+        });
     });
-
-    const location = new URL(
-      (result as Response).headers.get('Location')!,
-      request.url,
-    );
-    expect(location.searchParams.get('validationType')).toBe('selectedType');
-  });
 });

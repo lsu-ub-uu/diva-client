@@ -42,9 +42,9 @@ export const ValueIcon = ({ className, ...rest }: HTMLProps<SVGSVGElement>) =>
   );
 
 export { UnpublishFileIcon } from './UnpublishFileIcon';
-export { DoiIcon } from './DoiIcon';
 
 export {
+  CloudDownloadIcon as DoiIcon,
   ArchiveRestoreIcon as UntrashIcon,
   ArrowDownIcon,
   ArrowLeftRightIcon,
