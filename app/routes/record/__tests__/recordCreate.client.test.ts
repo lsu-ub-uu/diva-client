@@ -174,6 +174,11 @@ describe('record creation regular loader', () => {
         );
 
         expect(result).toMatchObject({
+            doiValues: {
+                output: {
+                    titleInfo: { title: { value: 'Imported title' } },
+                },
+            },
             defaultValues: {
                 output: {
                     titleInfo: { title: { value: 'Imported title' } },

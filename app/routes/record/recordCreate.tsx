@@ -113,6 +113,17 @@ export const loader = async ({
         mode: 'update',
       });
     }
+    const copyFromValues = recordToCopy
+      ? cleanRecordForCopy(recordToCopy.data)
+      : undefined;
+    const copyFromRoots = Object.keys(copyFromValues ?? {});
+    const doiValues = fetchedDefaultValuesFromDoi
+      ? Object.fromEntries(
+          Object.entries(fetchedDefaultValuesFromDoi).filter(
+            ([root]) => !copyFromRoots.includes(root),
+          ),
+        )
+      : undefined;
 
     if (!validationTypeId) {
       if (!auth) {
@@ -135,6 +146,7 @@ export const loader = async ({
           title: title,
           breadcrumb: title,
           validationTypes,
+          ...(doiValues && { doiValues }),
         };
       }
     }
@@ -155,7 +167,7 @@ export const loader = async ({
       formDefinition,
       {
         ...fetchedDefaultValuesFromDoi,
-        ...(recordToCopy ? cleanRecordForCopy(recordToCopy.data) : {}),
+        ...copyFromValues,
       },
       member,
       user,
@@ -176,6 +188,7 @@ export const loader = async ({
       title,
       breadcrumb,
       validationTypes: null,
+      ...(doiValues && { doiValues }),
     };
   } catch (error) {
     logError(error);
