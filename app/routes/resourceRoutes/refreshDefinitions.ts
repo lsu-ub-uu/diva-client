@@ -18,7 +18,7 @@
 
 import { redirect } from 'react-router';
 
-import type { Route } from '../resourceRoutes/+types/refreshDefinitions';
+import type { Route } from './+types/refreshDefinitions';
 import { refreshDependencies } from 'server/dependencies/depencencies';
 
 export const action = async ({ request }: Route.ActionArgs) => {

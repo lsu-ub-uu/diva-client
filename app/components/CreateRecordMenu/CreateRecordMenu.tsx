@@ -17,25 +17,33 @@
  */
 
 import type { Option } from '@/components';
+import { useConfirmDialog } from '@/components/ConfirmDialog/ConfirmDialog';
+import { CreateIcon, DoiIcon } from '@/icons/icons';
 import { ActionBar } from '@/routes/record/ActionBar/ActionBar';
 import { ActionBarButton } from '@/routes/record/ActionBar/ActionBarButton';
-import { CreateIcon } from '@/icons/icons';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, useFetcher, useNavigate } from 'react-router';
 import { Menu, useMenu } from '../Menu/Menu';
 import { MenuItem } from '../Menu/MenuItem';
+import { CreateFromDoiDialog } from './CreateFromDoiDialog';
 
 interface CreateRecordMenuProps {
+  recordType?: string;
   validationTypes: Option[] | null;
   recordTypeTextId: string;
 }
 
 export const CreateRecordMenu = ({
+  recordType,
   validationTypes,
   recordTypeTextId,
 }: CreateRecordMenuProps) => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const { menuProps, triggerProps } = useMenu();
+  const { showConfirmDialog, confirmDialogRef } = useConfirmDialog();
+  const fetcher = useFetcher();
+
   if (validationTypes === null || validationTypes.length === 0) {
     return null;
   }
@@ -44,32 +52,76 @@ export const CreateRecordMenu = ({
     type: t(recordTypeTextId).toLowerCase(),
   });
 
-  return (
-    <ActionBar>
-      {validationTypes.length === 1 ? (
-        <ActionBarButton
-          icon={<CreateIcon />}
-          as={Link}
-          to={`create?validationType=${validationTypes[0].value}`}
-        >
+  const openDoiDialog = () => {
+    showConfirmDialog(() => undefined);
+  };
+
+  const doiButton =
+    recordType === 'diva-output' ? (
+      /*       <ActionBarButton icon={<DoiIcon />} onAction={openDoiDialog}>
+        {t('divaClient_createFromDoiText')}
+      </ActionBarButton> */
+
+      <button
+        type='button'
+        command='show-modal'
+        commandfor='create-from-doi-dialog'
+      >
+        Open dialog
+      </button>
+    ) : null;
+
+  const createAction =
+    validationTypes.length === 1 ? (
+      <ActionBarButton
+        icon={<CreateIcon />}
+        as={Link}
+        to={`create?validationType=${validationTypes[0].value}`}
+      >
+        {buttonText}
+      </ActionBarButton>
+    ) : (
+      <>
+        <ActionBarButton icon={<CreateIcon />} {...triggerProps}>
           {buttonText}
         </ActionBarButton>
-      ) : (
-        <>
-          <ActionBarButton icon={<CreateIcon />} {...triggerProps}>
-            {buttonText}
-          </ActionBarButton>
-          <Menu {...menuProps} useFilter title={'Välj valideringstyp'}>
-            {validationTypes.map((option) => (
-              <MenuItem key={option.value} text={t(option.label)}>
-                <Link to={`create?validationType=${option.value}`}>
-                  {t(option.label)}
-                </Link>
-              </MenuItem>
-            ))}
-          </Menu>
-        </>
-      )}
-    </ActionBar>
+        <Menu {...menuProps} useFilter title={'Välj valideringstyp'}>
+          {validationTypes.map((option) => (
+            <MenuItem key={option.value} text={t(option.label)}>
+              <Link to={`create?validationType=${option.value}`}>
+                {t(option.label)}
+              </Link>
+            </MenuItem>
+          ))}
+        </Menu>
+      </>
+    );
+
+  return (
+    <>
+      <ActionBar>
+        {doiButton}
+        {createAction}
+      </ActionBar>
+      <CreateFromDoiDialog />
+    </>
   );
 };
+
+/* actions={
+  <>
+    <fetcher.Form method='GET'>
+      <Button variant='secondary' value='cancel' type='submit'>
+        {t('divaClient_cancelText')}
+      </Button>
+      <Button
+        variant='primary'
+        value='confirm'
+        type='submit'
+        onClick={navigateFromDoi}
+      >
+        {t('divaClient_createFromDoiText')}
+      </Button>
+    </fetcher.Form>
+  </>
+} */

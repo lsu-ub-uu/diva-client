@@ -3,6 +3,8 @@
   margin-inline: auto;
   margin-block: auto;
   padding: var(--gap-l);
+  color: var(--color-text);
+  background-color: var(--color-background);
   border-radius: var(--border-radius);
   box-shadow: var(--elevation);
   transform: scale(0.9);

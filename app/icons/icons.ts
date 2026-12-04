@@ -44,6 +44,7 @@ export const ValueIcon = ({ className, ...rest }: HTMLProps<SVGSVGElement>) =>
 export { UnpublishFileIcon } from './UnpublishFileIcon';
 
 export {
+  CloudDownloadIcon as DoiIcon,
   ArchiveRestoreIcon as UntrashIcon,
   ArrowDownIcon,
   ArrowLeftRightIcon,
@@ -79,6 +80,7 @@ export {
   ExternalLinkIcon,
   FileExclamationPointIcon as ClassicQualityIcon,
   FileCheckIcon as PublishFileIcon,
+  // FileDownIcon as DOIIcon,
   FilePenIcon as EditIcon,
   FilePlusIcon as CreateIcon,
   FileTextIcon as ViewIcon,

@@ -65,7 +65,14 @@ export const links = () => [{ rel: 'stylesheet', href: css }];
 
 export default function RecordSearch({ loaderData }: Route.ComponentProps) {
   const { t } = useTranslation();
-  const { title, recordTypeTextId, validationTypes, searchView, searchParamsString } = loaderData;
+  const {
+    title,
+    recordTypeTextId,
+    validationTypes,
+    searchView,
+    searchParamsString,
+    recordTypeId,
+  } = loaderData;
   const recordTypeLoaderData = useRouteLoaderData<typeof recordTypeLoader>(
     'routes/record/recordType',
   );
@@ -77,6 +84,7 @@ export default function RecordSearch({ loaderData }: Route.ComponentProps) {
           <Breadcrumbs />
           {recordTypeUserRights.includes('create') && (
             <CreateRecordMenu
+              recordType={recordTypeId}
               validationTypes={validationTypes}
               recordTypeTextId={recordTypeTextId}
             />
@@ -85,7 +93,10 @@ export default function RecordSearch({ loaderData }: Route.ComponentProps) {
         <h1>{title}</h1>
       </div>
       {searchView && recordTypeUserRights.includes('search') ? (
-        <RecordSearchView searchView={searchView} searchParamsString={searchParamsString} />
+        <RecordSearchView
+          searchView={searchView}
+          searchParamsString={searchParamsString}
+        />
       ) : (
         <div className='grid-col-6 grid-col-l-12'>
           <Alert severity='info'>

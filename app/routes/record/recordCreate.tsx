@@ -18,12 +18,15 @@
 
 import { createUser } from '@/auth/createUser';
 import { sessionContext } from '@/auth/sessionMiddleware.server';
+import { commitSession, getSessionFromCookie } from '@/auth/sessions.server';
 import { Alert, AlertTitle } from '@/components/Alert/Alert';
 import { RecordForm } from '@/components/Form/RecordForm';
 import {
   createDefaultValuesFromFormSchema,
   type RecordData,
 } from '@/components/FormGenerator/defaultValues/defaultValues';
+import { getNameInData } from '@/components/FormGenerator/formGeneratorUtils/formGeneratorUtils';
+import type { FormComponent } from '@/components/FormGenerator/types';
 import { generateYupSchemaFromFormSchema } from '@/components/FormGenerator/validation/yupSchema';
 import { Breadcrumbs } from '@/components/Layout/Breadcrumbs/Breadcrumbs';
 import { NavigationPanel } from '@/components/NavigationPanel/NavigationPanel';
@@ -45,11 +48,12 @@ import { cleanFormData } from '@/utils/cleanFormData';
 import { createNotificationFromHttpError } from '@/utils/createNotificationFromHttpError';
 import { getMemberFromHostname } from '@/utils/getMemberFromHostname';
 import { assertDefined } from '@/utils/invariant';
+import { mapDoiToDefaultValue } from '@/utils/mapDoiToDefaultValue';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { useDeferredValue, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { data, isRouteErrorResponse, redirect } from 'react-router';
-import { getValidatedFormData } from 'remix-hook-form';
+import { getValidatedFormData, parseFormData } from 'remix-hook-form';
 import { getDependencies } from 'server/dependencies/depencencies';
 import { i18nContext } from 'server/i18n';
 import type { Route } from '../record/+types/recordCreate';
@@ -71,6 +75,36 @@ export const loader = async ({
 
     let validationTypeId = url.searchParams.get('validationType');
     const copyFromRecordId = url.searchParams.get('copyFrom');
+    const doiToCopyFrom = url.searchParams.get('doiToCopyFrom');
+
+    let fetchedDefaultValuesFromDoi: Awaited<
+      ReturnType<typeof mapDoiToDefaultValue>
+    >;
+    if (doiToCopyFrom && auth) {
+      try {
+        fetchedDefaultValuesFromDoi = await mapDoiToDefaultValue(doiToCopyFrom);
+      } catch (error) {
+        const session = await getSessionFromCookie(request);
+        session.flash('notification', {
+          ...createNotificationFromHttpError(t, error),
+          summary: t('divaClient_missingDoiText'),
+          id: crypto.randomUUID(),
+        });
+
+        return redirect(`/${recordType}`, {
+          headers: { 'Set-Cookie': await commitSession(session) },
+        });
+      }
+    }
+    const doiValidationType = fetchedDefaultValuesFromDoi?.output.recordInfo as
+      { validationType?: { value?: string } } | undefined;
+
+    if (!validationTypeId) {
+      validationTypeId = doiValidationType?.validationType?.value ?? null;
+      /*       return redirect(
+        `${request.url}/${recordType}/create?validationType=${validationTypeId}`,
+      ); */
+    }
 
     let recordToCopy: BFFDataRecordData | undefined;
     if (copyFromRecordId) {
@@ -82,6 +116,17 @@ export const loader = async ({
         mode: 'update',
       });
     }
+    const copyFromValues = recordToCopy
+      ? cleanRecordForCopy(recordToCopy.data)
+      : undefined;
+    const copyFromRoots = Object.keys(copyFromValues ?? {});
+    const doiValues = fetchedDefaultValuesFromDoi
+      ? Object.fromEntries(
+          Object.entries(fetchedDefaultValuesFromDoi).filter(
+            ([root]) => !copyFromRoots.includes(root),
+          ),
+        )
+      : undefined;
 
     if (!validationTypeId) {
       if (!auth) {
@@ -104,6 +149,7 @@ export const loader = async ({
           title: title,
           breadcrumb: title,
           validationTypes,
+          ...(doiValues && { doiValues }),
         };
       }
     }
@@ -122,11 +168,13 @@ export const loader = async ({
 
     const defaultValues = createDefaultValuesFromFormSchema(
       formDefinition,
-      recordToCopy ? cleanRecordForCopy(recordToCopy?.data) : undefined,
+      {
+        ...fetchedDefaultValuesFromDoi,
+        ...copyFromValues,
+      },
       member,
       user,
     );
-
     const rootGroupTitleTextId =
       formDefinition.form.tooltip?.title ?? formDefinition.validationTypeId;
 
@@ -143,6 +191,7 @@ export const loader = async ({
       title,
       breadcrumb,
       validationTypes: null,
+      ...(doiValues && { doiValues }),
     };
   } catch (error) {
     logError(error);
@@ -164,11 +213,88 @@ const cleanRecordForCopy = (recordData: RecordData) => {
   );
 };
 
+export const getDoiFieldLabelKeys = (
+  formComponent: FormComponent,
+): Record<string, string> => {
+  const fieldLabelKeys: Record<string, string> = {};
+  const addFieldLabelKeys = (component: FormComponent) => {
+    if ('label' in component) {
+      fieldLabelKeys[getNameInData(component)] = component.label;
+    }
+    if ('components' in component) {
+      component.components?.forEach(addFieldLabelKeys);
+    }
+  };
+
+  addFieldLabelKeys(formComponent);
+  return fieldLabelKeys;
+};
+
+const extractDoiValues = (
+  value: unknown,
+  fieldLabelKeys: Record<string, string>,
+  fieldName = '',
+): Array<{ fieldName: string; value: string }> => {
+  if (Array.isArray(value)) {
+    return value.flatMap((item) =>
+      extractDoiValues(item, fieldLabelKeys, fieldName),
+    );
+  }
+  if (typeof value !== 'object' || value === null) return [];
+  if ('value' in value && typeof value.value === 'string') {
+    const displayLabel =
+      '_displayLabel' in value && typeof value._displayLabel === 'string'
+        ? ` (${value._displayLabel})`
+        : '';
+    return [
+      {
+        fieldName: `${getDoiFieldName(fieldName, fieldLabelKeys)}${displayLabel}`,
+        value: value.value,
+      },
+    ];
+  }
+  return Object.entries(value).flatMap(([key, nestedValue]) => {
+    if (key.startsWith('_')) return [];
+    if (typeof nestedValue === 'string') {
+      return [
+        { fieldName: getDoiFieldName(key, fieldLabelKeys), value: nestedValue },
+      ];
+    }
+    return extractDoiValues(nestedValue, fieldLabelKeys, key);
+  });
+};
+
+const getDoiFieldName = (
+  fieldName: string,
+  fieldLabelKeys: Record<string, string>,
+): string => {
+  return (
+    fieldLabelKeys[fieldName] ??
+    fieldName
+      .replace(/^(?:namePart_type_|identifier_type_|detail_type_)/, '')
+      .replaceAll('_', ' ')
+      .replace(/\b\w/g, (letter) => letter.toUpperCase())
+  );
+};
+
 export const action = async ({ context, request }: Route.ActionArgs) => {
   const { auth, flashNotification } = context.get(sessionContext);
   const { t } = context.get(i18nContext);
   const url = new URL(request.url);
-  const validationTypeId = url.searchParams.get('validationType');
+  const formData = await request.formData();
+  const receivedValues =
+    await parseFormData<
+      Record<string, { recordInfo?: { validationType?: { value?: unknown } } }>
+    >(formData);
+  const submittedValidationType = Object.values(receivedValues).find(
+    (root) => typeof root?.recordInfo?.validationType?.value === 'string',
+  )?.recordInfo?.validationType?.value;
+  const validationTypeId =
+    url.searchParams.get('validationType') ??
+    (typeof submittedValidationType === 'string'
+      ? submittedValidationType
+      : undefined);
+
   assertDefined(validationTypeId, 'divaClient_missingValidationTypeIdText');
 
   const dependencies = await getDependencies();
@@ -179,12 +305,11 @@ export const action = async ({ context, request }: Route.ActionArgs) => {
   );
   const yupSchema = generateYupSchemaFromFormSchema(formDefinition);
   const resolver = yupResolver(yupSchema);
-
   const {
     errors,
     data: validatedFormData,
     receivedValues: defaultValues,
-  } = await getValidatedFormData(request, resolver);
+  } = await getValidatedFormData(formData, resolver);
   if (errors) {
     return { errors, defaultValues };
   }
@@ -257,10 +382,29 @@ export default function CreateRecordRoute({
     null,
   );
   const deferredPreviewData = useDeferredValue(previewData);
-
+  const doiFieldLabelKeys = formDefinition
+    ? getDoiFieldLabelKeys(formDefinition.form)
+    : {};
+  const doiValues =
+    'doiValues' in loaderData
+      ? extractDoiValues(loaderData.doiValues, doiFieldLabelKeys)
+      : [];
+  const doiAlert = doiValues.length > 0 && (
+    <Alert severity='neutral' className='error-alert'>
+      <AlertTitle>{t('divaClient_createFromDoiText')}</AlertTitle>
+      <ul>
+        {doiValues.map(({ fieldName, value }, index) => (
+          <li key={`${fieldName}-${index}`}>
+            <strong>{t(fieldName)}:</strong> {value}
+          </li>
+        ))}
+      </ul>
+    </Alert>
+  );
   if (!formDefinition) {
     return (
       <main>
+        {doiAlert}
         <h1>{t('divaClient_selectValidationTypeText')}</h1>
         <ValidationTypePicker validationTypes={validationTypes ?? []} />
       </main>
@@ -283,6 +427,7 @@ export default function CreateRecordRoute({
         />
       </aside>
       <main className='record-form grid-col-6 grid-col-xl-9 grid-col-m-12'>
+        {doiAlert}
         {notification && notification.severity === 'error' && (
           <Alert severity={notification.severity} className='error-alert'>
             <AlertTitle>{notification.summary}</AlertTitle>

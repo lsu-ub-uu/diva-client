@@ -14,6 +14,7 @@ import {
   EllipsisIcon,
   PublishIcon,
   TrashIcon,
+  UnpublishIcon,
   UntrashIcon,
   ViewIcon,
 } from '@/icons/icons';
@@ -156,7 +157,7 @@ export const RecordActionMenu = ({
         id: 'unpublish',
         children: t('divaClient_unpublishRecordText'),
         type: 'button',
-        icon: <PublishIcon />,
+        icon: <UnpublishIcon />,
         action: href('/:recordType/:recordId/unpublish', {
           recordType: record.recordType,
           recordId: record.id,
