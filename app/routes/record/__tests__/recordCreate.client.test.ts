@@ -90,7 +90,7 @@ vi.mock(
 
 const createLoaderArgs = (
     search: string,
-    auth: unknown = undefined,
+    auth: unknown = { data: { token: 'test-token' } },
     pathname = '/diva-output/create',
 ) => {
     const request = new Request(`http://localhost${pathname}${search}`);
@@ -142,6 +142,19 @@ describe('record creation regular loader', () => {
             'publication_journal-article',
             'create',
         );
+    });
+
+    it('does not look up DOI values when the user has no auth', async () => {
+        createDefaultValuesMock.mockReturnValue({ output: {} });
+
+        await loader(
+            createLoaderArgs(
+                '?doiToCopyFrom=10.1111%2Fcei.13591&validationType=publication_journal-article',
+                null,
+            ),
+        );
+
+        expect(mapDoiMock).not.toHaveBeenCalled();
     });
 
     it('merges DOI values into defaults when the type is selected', async () => {

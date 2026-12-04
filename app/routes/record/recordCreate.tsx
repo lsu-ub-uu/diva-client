@@ -80,7 +80,7 @@ export const loader = async ({
     let fetchedDefaultValuesFromDoi: Awaited<
       ReturnType<typeof mapDoiToDefaultValue>
     >;
-    if (doiToCopyFrom) {
+    if (doiToCopyFrom && auth) {
       try {
         fetchedDefaultValuesFromDoi = await mapDoiToDefaultValue(doiToCopyFrom);
       } catch (error) {
