@@ -3,6 +3,7 @@ import { sessionContext } from '@/auth/sessionMiddleware.server';
 import { action } from '@/routes/record/recordCreate';
 import { createInstance } from 'i18next';
 import { RouterContextProvider } from 'react-router';
+import { createFormData } from 'remix-hook-form';
 import { i18nContext } from 'server/i18n';
 import {
   afterAll,
@@ -65,15 +66,15 @@ describe('record creation action', () => {
     );
   });
 
-  const submit = (search: string) => {
+  const submit = (search: string, values: Record<string, unknown> = {}) => {
     const context = new RouterContextProvider();
     context.set(sessionContext, {
       auth: undefined,
       notification: undefined,
-      setAuth: () => {},
-      removeAuth: () => {},
-      flashNotification: () => {},
-      destroySession: () => {},
+      setAuth: () => { },
+      removeAuth: () => { },
+      flashNotification: () => { },
+      destroySession: () => { },
     });
     context.set(
       i18nContext,
@@ -81,6 +82,7 @@ describe('record creation action', () => {
     );
     const request = new Request(`http://localhost/output/create${search}`, {
       method: 'POST',
+      body: createFormData(values),
     });
     return action({
       request,
@@ -95,6 +97,18 @@ describe('record creation action', () => {
     await expect(submit('?doiToCopyFrom=10.1000/example')).rejects.toThrow(
       'divaClient_missingValidationTypeIdText',
     );
+  });
+
+  it('uses the submitted validation type when the DOI URL has none', async () => {
+    await expect(
+      submit('?doiToCopyFrom=10.1000/example', {
+        output: {
+          recordInfo: {
+            validationType: { value: 'publication_journal-article' },
+          },
+        },
+      }),
+    ).rejects.toMatchObject({ status: 503 });
   });
 
   it('prefers an explicit validation type over the DOI', async () => {

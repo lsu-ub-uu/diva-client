@@ -1,8 +1,10 @@
 import { sessionContext } from '@/auth/sessionMiddleware.server';
-import { getDoiFieldLabelKeys, loader } from '@/routes/record/recordCreate';
+import { action, getDoiFieldLabelKeys, loader } from '@/routes/record/recordCreate';
 import { RouterContextProvider } from 'react-router';
+import { createFormData } from 'remix-hook-form';
 import { i18nContext } from 'server/i18n';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as yup from 'yup';
 
 const {
     createDefaultValuesMock,
@@ -12,6 +14,7 @@ const {
     commitSessionMock,
     getSessionFromCookieMock,
     sessionFlashMock,
+    generateSchemaMock,
 } = vi.hoisted(() => ({
     createDefaultValuesMock: vi.fn(),
     getFormDefinitionMock: vi.fn(
@@ -29,6 +32,12 @@ const {
     commitSessionMock: vi.fn(),
     getSessionFromCookieMock: vi.fn(),
     sessionFlashMock: vi.fn(),
+    generateSchemaMock: vi.fn(),
+}));
+
+vi.mock('@/components/FormGenerator/validation/yupSchema', () => ({
+    generateYupSchemaFromFormSchema: (...args: unknown[]) =>
+        generateSchemaMock(...args),
 }));
 
 vi.mock('@/auth/sessions.server', () => ({
@@ -239,6 +248,38 @@ describe('record creation regular loader', () => {
                 summary: 'divaClient_missingDoiText',
             }),
         );
+    });
+});
+
+describe('record creation action', () => {
+    it('validates DOI form values using the submitted validation type', async () => {
+        vi.clearAllMocks();
+        generateSchemaMock.mockReturnValue(
+            yup.object({ output: yup.object({ title: yup.string().required('required') }) }),
+        );
+        const values = {
+            output: {
+                recordInfo: { validationType: { value: 'publication_journal-article' } },
+                title: '',
+            },
+        };
+        const args = createLoaderArgs('?doiToCopyFrom=10.1000%2Fexample');
+        const request = new Request(args.request.url, {
+            method: 'POST',
+            body: createFormData(values),
+        });
+
+        const result = await action({ ...args, request });
+
+        expect(getFormDefinitionMock).toHaveBeenCalledWith(
+            expect.anything(),
+            'publication_journal-article',
+            'create',
+        );
+        expect(result).toMatchObject({
+            defaultValues: values,
+            errors: { output: { title: { message: 'required' } } },
+        });
     });
 });
 

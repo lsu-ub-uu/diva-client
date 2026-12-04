@@ -53,7 +53,7 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import { useDeferredValue, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { data, isRouteErrorResponse, redirect } from 'react-router';
-import { getValidatedFormData } from 'remix-hook-form';
+import { getValidatedFormData, parseFormData } from 'remix-hook-form';
 import { getDependencies } from 'server/dependencies/depencencies';
 import { i18nContext } from 'server/i18n';
 import type { Route } from '../record/+types/recordCreate';
@@ -101,6 +101,9 @@ export const loader = async ({
 
     if (!validationTypeId) {
       validationTypeId = doiValidationType?.validationType?.value ?? null;
+      /*       return redirect(
+        `${request.url}/${recordType}/create?validationType=${validationTypeId}`,
+      ); */
     }
 
     let recordToCopy: BFFDataRecordData | undefined;
@@ -278,7 +281,20 @@ export const action = async ({ context, request }: Route.ActionArgs) => {
   const { auth, flashNotification } = context.get(sessionContext);
   const { t } = context.get(i18nContext);
   const url = new URL(request.url);
-  const validationTypeId = url.searchParams.get('validationType');
+  const formData = await request.formData();
+  const receivedValues =
+    await parseFormData<
+      Record<string, { recordInfo?: { validationType?: { value?: unknown } } }>
+    >(formData);
+  const submittedValidationType = Object.values(receivedValues).find(
+    (root) => typeof root?.recordInfo?.validationType?.value === 'string',
+  )?.recordInfo?.validationType?.value;
+  const validationTypeId =
+    url.searchParams.get('validationType') ??
+    (typeof submittedValidationType === 'string'
+      ? submittedValidationType
+      : undefined);
+
   assertDefined(validationTypeId, 'divaClient_missingValidationTypeIdText');
 
   const dependencies = await getDependencies();
@@ -289,12 +305,11 @@ export const action = async ({ context, request }: Route.ActionArgs) => {
   );
   const yupSchema = generateYupSchemaFromFormSchema(formDefinition);
   const resolver = yupResolver(yupSchema);
-
   const {
     errors,
     data: validatedFormData,
     receivedValues: defaultValues,
-  } = await getValidatedFormData(request, resolver);
+  } = await getValidatedFormData(formData, resolver);
   if (errors) {
     return { errors, defaultValues };
   }
