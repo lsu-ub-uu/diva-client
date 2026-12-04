@@ -1,3 +1,4 @@
+import { httpClient } from '@/cora/httpClient.server';
 import { mapISO639_1_to_ISO639_2b } from '@/utils/mapLanguageCode';
 import type {
   CrossrefContributor,
@@ -16,18 +17,17 @@ const crossrefRoleToRelator: Record<string, string> = {
 };
 
 const fetchCrossrefWork = async (doi: string): Promise<CrossrefWork> => {
-  const response = await fetch(`https://api.crossref.org/works/${doi}`);
-  if (!response.ok) {
-    throw Object.assign(
-      new Error(`Request failed with status ${response.status}`),
-      {
-        status: response.status,
-        body: await response.text(),
-      },
-    );
+  const url = new URL(
+    `https://api.crossref.org/works/${encodeURIComponent(doi)}`,
+  );
+  const mailto = process.env.CROSSREF_MAILTO;
+  if (mailto) {
+    url.searchParams.set('mailto', mailto);
   }
 
-  const data = (await response.json()) as { message: CrossrefWork };
+  const { data } = await httpClient.get<{ message: CrossrefWork }>(
+    url.toString(),
+  );
   return data.message;
 };
 
