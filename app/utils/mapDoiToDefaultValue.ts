@@ -76,7 +76,10 @@ const mapCrossrefEntry = (
     case 'container-title':
       return mapContainerTitle(value as CrossrefWork['container-title']);
     case 'abstract':
-      return mapAbstract(value as CrossrefWork['abstract']);
+      return mapAbstract(
+        value as CrossrefWork['abstract'],
+        work.license,
+      );
     case 'publisher':
       return mapPublisher(value as CrossrefWork['publisher']);
     case 'language':
@@ -195,10 +198,51 @@ const mapContainerTitle = (
 
 const mapAbstract = (
   value: CrossrefWork['abstract'],
+  licenses: CrossrefWork['license'],
 ): Record<string, unknown> | undefined => {
+  if (
+    !licenses?.some(
+      ({ URL, start }) =>
+        /^https?:\/\/creativecommons\.org\/licenses\//.test(URL) &&
+        isLicenseStartDateTodayOrEarlier(start),
+    )
+  ) {
+    return undefined;
+  }
   if (typeof value !== 'string') return undefined;
   const paragraphs = mapJatsAbstract(value);
   return paragraphs.length > 0 ? { abstract: paragraphs } : undefined;
+};
+
+const isLicenseStartDateTodayOrEarlier = (
+  start: CrossrefPartialDate,
+): boolean => {
+  const [year, month = 1, day = 1] = start['date-parts'][0] ?? [];
+  if (
+    year === undefined ||
+    !Number.isInteger(year) ||
+    !Number.isInteger(month) ||
+    !Number.isInteger(day) ||
+    year < 1 ||
+    month < 1 ||
+    month > 12 ||
+    day < 1
+  ) {
+    return false;
+  }
+
+  const startDate = new Date(year, month - 1, day);
+  if (
+    startDate.getFullYear() !== year ||
+    startDate.getMonth() !== month - 1 ||
+    startDate.getDate() !== day
+  ) {
+    return false;
+  }
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return startDate <= today;
 };
 
 const mapPublisher = (

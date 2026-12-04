@@ -919,9 +919,31 @@ describe('mapDoiToDefaultValue', async () => {
       });
     });
 
-    it('maps abstract with a single paragraph', async () => {
+    it('skipps maps abstract without license', async () => {
       const doi = '10.1000/example';
       const mock = {
+        abstract:
+          '<jats:title>Summary</jats:title>\n               <jats:p>Autoantibodies related to rheumatoid arthritis (RA), such as anti-citrullinated protein antibodies (ACPA).</jats:p>',
+      };
+      mockCrossrefWork(mock);
+      const maping = await mapDoiToDefaultValue(doi);
+      expect(maping).toBeUndefined();
+    });
+    it('maps abstract with a single paragraph with license CC 4.0', async () => {
+      const doi = '10.1000/example';
+      const mock = {
+        "license": [{
+          "start": {
+            "date-parts": [
+              [2021, 11, 16]
+            ],
+            "date-time": "2021-11-16T00:00:00Z",
+            "timestamp": 1637020800000
+          },
+          "content-version": "vor",
+          "delay-in-days": 237,
+          "URL": "https://creativecommons.org/licenses/by-nc-nd/4.0/"
+        }],
         abstract:
           '<jats:title>Summary</jats:title>\n               <jats:p>Autoantibodies related to rheumatoid arthritis (RA), such as anti-citrullinated protein antibodies (ACPA).</jats:p>',
       };
@@ -942,6 +964,18 @@ describe('mapDoiToDefaultValue', async () => {
     it('maps abstract with a two paragraphs', async () => {
       const doi = '10.1000/example';
       const mock = {
+        "license": [{
+          "start": {
+            "date-parts": [
+              [2021, 11, 16]
+            ],
+            "date-time": "2021-11-16T00:00:00Z",
+            "timestamp": 1637020800000
+          },
+          "content-version": "vor",
+          "delay-in-days": 237,
+          "URL": "https://creativecommons.org/licenses/by-nc-nd/4.0/"
+        }],
         abstract:
           '<jats:title>Summary</jats:title>\n               <jats:p>Autoantibodies related to rheumatoid arthritis (RA), such as anti-citrullinated protein antibodies (ACPA).</jats:p><jats:p>Are often detectable in the preclinical period years before arthritis onset. However, events triggering arthritis development remain incompletely known. </jats:p>',
       };
@@ -958,6 +992,80 @@ describe('mapDoiToDefaultValue', async () => {
           ],
         },
       });
+    });
+    it('skips abstract when other license', async () => {
+      mockCrossrefWork({
+        license: [
+          {
+            start: {
+              "date-parts": [[2021, 11, 16]],
+              "date-time": "2021-11-16T00:00:00Z",
+              "timestamp": 1637020800000
+            },
+
+            'content-version': 'vor',
+            'delay-in-days': 0,
+            URL: 'https://some/other/license',
+          },
+        ],
+
+        abstract: '<jats:p>Licensed abstract.</jats:p>',
+      });
+
+      const mapping = await mapDoiToDefaultValue('10.1000/example');
+
+      expect(mapping).toBeUndefined();
+    });
+    it('maps abstract when the CC license starts today', async () => {
+      const today = new Date();
+      mockCrossrefWork({
+        license: [
+          {
+            start: {
+              'date-parts': [
+                [today.getFullYear(), today.getMonth() + 1, today.getDate()],
+              ],
+            },
+            'content-version': 'vor',
+            'delay-in-days': 0,
+            URL: 'https://creativecommons.org/licenses/by-nc-nd/4.0/',
+          },
+        ],
+        abstract: '<jats:p>Licensed abstract.</jats:p>',
+      });
+
+      const mapping = await mapDoiToDefaultValue('10.1000/example');
+
+      expect(mapping?.output.abstract).toEqual([
+        { value: 'Licensed abstract.', _lang: '' },
+      ]);
+    });
+    it('skips abstracts when the CC license starts tomorrow', async () => {
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      mockCrossrefWork({
+        license: [
+          {
+            start: {
+              'date-parts': [
+                [
+                  tomorrow.getFullYear(),
+                  tomorrow.getMonth() + 1,
+                  tomorrow.getDate(),
+                ],
+              ],
+            },
+            'content-version': 'vor',
+            'delay-in-days': 0,
+            URL: 'https://creativecommons.org/licenses/by-nc-nd/4.0/',
+          },
+        ],
+        abstract: '<jats:p>Not yet licensed.</jats:p>',
+      });
+
+      const mapping = await mapDoiToDefaultValue('10.1000/example');
+
+      expect(mapping).toBeUndefined();
     });
   });
   it('returns error when not found', async () => {
