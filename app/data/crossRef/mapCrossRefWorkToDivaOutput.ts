@@ -106,7 +106,7 @@ const mapTitle = (
     titleInfo: {
       title: {
         ...(alternativeTitles.length > 0 && { _lang: '' }),
-        value: mainTitle,
+        value: mapMathMlTitle(mainTitle),
       },
     },
     ...(alternativeTitles.length > 0 && {
@@ -117,6 +117,110 @@ const mapTitle = (
       })),
     }),
   };
+};
+
+const mapMathMlTitle = (title: string): string => mapMathMl(title);
+
+const mapMathMl = (content: string): string => {
+  let containsMathMl = false;
+  const mappedContent = content.replace(
+    /<([\w.-]+):math\b[^>]*>([\s\S]*?)<\/\1:math>/g,
+    (_math, prefix: string, expression: string) => {
+      containsMathMl = true;
+      return mapMathMlExpression(expression, prefix);
+    },
+  );
+
+  return containsMathMl
+    ? mappedContent.replace(/\s+/g, ' ').replace(/\s+([,.;:])/g, '$1').trim()
+    : content;
+};
+
+const mapMathMlExpression = (
+  expression: string,
+  prefix: string,
+): string => {
+  const escapedPrefix = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const namespace = `${escapedPrefix}:`;
+  const unicodeSuperscripts: Record<string, string> = {
+    '0': '⁰',
+    '1': '¹',
+    '2': '²',
+    '3': '³',
+    '4': '⁴',
+    '5': '⁵',
+    '6': '⁶',
+    '7': '⁷',
+    '8': '⁸',
+    '9': '⁹',
+    '+': '⁺',
+    '-': '⁻',
+    '−': '⁻',
+    '=': '⁼',
+    '(': '⁽',
+    ')': '⁾',
+    i: 'ⁱ',
+    n: 'ⁿ',
+  };
+  const mapSuperscript = (value: string): string =>
+    Array.from(value)
+      .map((character) => unicodeSuperscripts[character] ?? character)
+      .join('');
+  const stripMathTags = (value: string): string =>
+    value.replace(new RegExp(`<\\/?${namespace}[^>]+>`, 'g'), '');
+
+  let mappedExpression = expression.replace(/>\s+</g, '><').replace(
+    new RegExp(
+      `<${namespace}mmultiscripts\\b[^>]*>\\s*<${namespace}mi\\b[^>]*>([\\s\\S]*?)<\\/${namespace}mi>\\s*<${namespace}mprescripts\\s*\\/>\\s*<${namespace}none\\s*\\/>\\s*<${namespace}(?:mrow|mn)\\b[^>]*>([\\s\\S]*?)<\\/${namespace}(?:mrow|mn)>\\s*<\\/${namespace}mmultiscripts>`,
+      'g',
+    ),
+    (_scripts, element: string, isotope: string) => {
+      const superscript = mapSuperscript(
+        stripMathTags(isotope).replace(/\s+/g, ''),
+      );
+      return `${superscript}${element}`;
+    },
+  );
+
+  mappedExpression = mappedExpression.replace(
+    new RegExp(
+      `<${namespace}msup\\b[^>]*>\\s*<${namespace}(mn|mi)\\b[^>]*>([\\s\\S]*?)<\\/${namespace}\\1>\\s*<${namespace}(mn|mi|mo)\\b[^>]*>([\\s\\S]*?)<\\/${namespace}\\3>\\s*<\\/${namespace}msup>`,
+      'g',
+    ),
+    (_sup, _baseTag: string, base: string, _supTag: string, superscript: string) =>
+      `${stripMathTags(base)}${mapSuperscript(stripMathTags(superscript))}`,
+  );
+
+  mappedExpression = mappedExpression.replace(
+    new RegExp(
+      `<${namespace}msub\\b[^>]*>\\s*<${namespace}(mn|mi)\\b[^>]*>([\\s\\S]*?)<\\/${namespace}\\1>\\s*<${namespace}(mrow|mn|mi)\\b[^>]*>([\\s\\S]*?)<\\/${namespace}\\3>\\s*<\\/${namespace}msub>`,
+      'g',
+    ),
+    (_sub, _baseTag: string, base: string, _subTag: string, subscript: string) => {
+      const unicodeSubscripts: Record<string, string> = {
+        '0': '₀',
+        '1': '₁',
+        '2': '₂',
+        '3': '₃',
+        '4': '₄',
+        '5': '₅',
+        '6': '₆',
+        '7': '₇',
+        '8': '₈',
+        '9': '₉',
+        '+': '₊',
+        '-': '₋',
+        '−': '₋',
+        '=': '₌',
+      };
+      const mappedSubscript = Array.from(stripMathTags(subscript).replace(/\s+/g, ''))
+        .map((character) => unicodeSubscripts[character] ?? character)
+        .join('');
+      return `${stripMathTags(base)}${mappedSubscript}`;
+    },
+  );
+
+  return stripMathTags(mappedExpression);
 };
 
 const mapAlternativeTitles = (
@@ -226,10 +330,10 @@ const mapPublisher = (
 ): Record<string, unknown> | undefined =>
   typeof value === 'string'
     ? {
-        name_otherType_publisher_type_corporate: [
-          { namePart_type_publisher: { value } },
-        ],
-      }
+      name_otherType_publisher_type_corporate: [
+        { namePart_type_publisher: { value } },
+      ],
+    }
     : undefined;
 
 const mapLanguage = (
@@ -237,16 +341,16 @@ const mapLanguage = (
 ): Record<string, unknown> | undefined =>
   typeof value === 'string'
     ? {
-        language: [
-          {
-            'languageTerm_authority_iso639-2b_type_code': {
-              value: mapISO639_1_to_ISO639_2b(value),
-              _type: 'code',
-              _authority: 'iso639-2b',
-            },
+      language: [
+        {
+          'languageTerm_authority_iso639-2b_type_code': {
+            value: mapISO639_1_to_ISO639_2b(value),
+            _type: 'code',
+            _authority: 'iso639-2b',
           },
-        ],
-      }
+        },
+      ],
+    }
     : undefined;
 
 const mapDoi = (
@@ -296,12 +400,12 @@ const mapUpdates = (
 
   return mappedDates.length > 0
     ? {
-        originInfo: mappedDates.reduce(
-          (mergedDates, mappedDate) =>
-            mergeMappedValues(mergedDates, mappedDate),
-          {},
-        ),
-      }
+      originInfo: mappedDates.reduce(
+        (mergedDates, mappedDate) =>
+          mergeMappedValues(mergedDates, mappedDate),
+        {},
+      ),
+    }
     : undefined;
 };
 
@@ -509,8 +613,8 @@ const mapJatsAbstract = (
 ): Array<{ value: string; _lang: string }> => {
   const value = Array.from(
     abstract.matchAll(/<jats:p\b[^>]*>([\s\S]*?)<\/jats:p>/g),
-    ([, paragraph]) => paragraph.replace(/<[^>]*>/g, ''),
-  ).join('\n');
+    ([, paragraph]) => mapMathMl(paragraph).replace(/<[^>]*>/g, ''),
+  ).join('\n\n');
 
   return value.trim() ? [{ value, _lang: '' }] : [];
 };
