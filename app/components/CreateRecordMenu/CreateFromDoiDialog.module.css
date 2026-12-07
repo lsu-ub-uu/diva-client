@@ -1,0 +1,12 @@
+.dialog {
+  min-width: 300px;
+  max-width: 600px;
+}
+
+.alert {
+  margin-block: var(--gap-l);
+}
+
+.link {
+  margin-top: var(--gap);
+}

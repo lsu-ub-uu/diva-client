@@ -2,7 +2,7 @@ import { Button } from '@/components/Button/Button';
 import {
   ConfirmDialog,
   useConfirmDialog,
-} from '@/components/ConfirmDialog/ConfirmDialog';
+} from '@/components/Dialog/ConfirmDialog';
 import { IconButton } from '@/components/IconButton/IconButton';
 import { CircularLoader } from '@/components/Loader/CircularLoader';
 import { Menu, useMenu } from '@/components/Menu/Menu';

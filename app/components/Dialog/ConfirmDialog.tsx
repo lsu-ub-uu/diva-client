@@ -1,5 +1,7 @@
 import { useCallback, useRef, type ReactNode, type Ref } from 'react';
 import styles from './Dialog.module.css';
+import { DialogActions } from './DialogActions';
+import { DialogTitle } from './DialogTitle';
 
 interface ConfirmDialogProps {
   headingText: string;
@@ -19,10 +21,10 @@ export const ConfirmDialog = ({
   return (
     <dialog ref={ref} className={styles.dialog}>
       <form method='dialog'>
-        <h2 className={styles['heading']}>{headingText}</h2>
+        <DialogTitle>{headingText}</DialogTitle>
         {messageText && <p>{messageText}</p>}
         {children}
-        <div className={styles['button-container']}>{actions}</div>
+        <DialogActions>{actions}</DialogActions>
       </form>
     </dialog>
   );

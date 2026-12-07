@@ -26,8 +26,10 @@ import {
 } from 'react';
 import type { LinkProps } from 'react-router';
 
-export interface ButtonProps
-  extends Omit<HTMLProps<HTMLButtonElement>, 'as' | 'size'> {
+export interface ButtonProps extends Omit<
+  HTMLProps<HTMLButtonElement>,
+  'as' | 'size'
+> {
   variant?: 'primary' | 'secondary' | 'tertiary';
   size?: 'small' | 'medium' | 'large';
   fullWidth?: boolean;
@@ -39,6 +41,8 @@ export interface ButtonProps
   tooltipPosition?: 'top' | 'bottom' | 'left' | 'right';
   error?: boolean;
   children?: ReactNode;
+  command?: string;
+  commandfor?: string;
 }
 
 export const Button = ({

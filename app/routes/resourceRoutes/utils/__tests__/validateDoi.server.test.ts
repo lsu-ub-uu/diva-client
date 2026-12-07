@@ -4,10 +4,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { Auth } from '@/auth/Auth';
 import type { BFFMember, Dependencies } from '@/cora/bffTypes.server';
-import { validateDoi } from '@/routes/resourceRoutes/validateDoi';
 import type { BFFDataRecord } from '@/types/record';
 import { getMetadataFromDoi } from '@/data/crossRef/getMetadataFromCrossRef.server';
 import { NotFoundError } from '@/errorHandling/NotFoundError';
+import { validateDoi } from '../validateDoi.server';
 
 vi.mock('@/data/searchRecords.server');
 vi.mock('@/data/crossRef/getMetadataFromCrossRef.server');

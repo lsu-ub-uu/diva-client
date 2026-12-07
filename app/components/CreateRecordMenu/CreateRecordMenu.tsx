@@ -17,12 +17,12 @@
  */
 
 import type { Option } from '@/components';
-import { useConfirmDialog } from '@/components/ConfirmDialog/ConfirmDialog';
 import { CreateIcon, DoiIcon } from '@/icons/icons';
 import { ActionBar } from '@/routes/record/ActionBar/ActionBar';
 import { ActionBarButton } from '@/routes/record/ActionBar/ActionBarButton';
 import { useTranslation } from 'react-i18next';
-import { Link, useFetcher, useNavigate } from 'react-router';
+import { Link } from 'react-router';
+import { Button } from '../Button/Button';
 import { Menu, useMenu } from '../Menu/Menu';
 import { MenuItem } from '../Menu/MenuItem';
 import { CreateFromDoiDialog } from './CreateFromDoiDialog';
@@ -39,10 +39,7 @@ export const CreateRecordMenu = ({
   recordTypeTextId,
 }: CreateRecordMenuProps) => {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const { menuProps, triggerProps } = useMenu();
-  const { showConfirmDialog, confirmDialogRef } = useConfirmDialog();
-  const fetcher = useFetcher();
 
   if (validationTypes === null || validationTypes.length === 0) {
     return null;
@@ -51,25 +48,6 @@ export const CreateRecordMenu = ({
   const buttonText = t('divaClient_createText', {
     type: t(recordTypeTextId).toLowerCase(),
   });
-
-  const openDoiDialog = () => {
-    showConfirmDialog(() => undefined);
-  };
-
-  const doiButton =
-    recordType === 'diva-output' ? (
-      /*       <ActionBarButton icon={<DoiIcon />} onAction={openDoiDialog}>
-        {t('divaClient_createFromDoiText')}
-      </ActionBarButton> */
-
-      <button
-        type='button'
-        command='show-modal'
-        commandfor='create-from-doi-dialog'
-      >
-        Open dialog
-      </button>
-    ) : null;
 
   const createAction =
     validationTypes.length === 1 ? (
@@ -100,28 +78,22 @@ export const CreateRecordMenu = ({
   return (
     <>
       <ActionBar>
-        {doiButton}
+        {recordType === 'diva-output' && (
+          <>
+            <Button
+              variant='tertiary'
+              type='button'
+              size='small'
+              command='show-modal'
+              commandfor='create-from-doi-dialog'
+            >
+              <DoiIcon /> Skapa från DOI
+            </Button>
+            <CreateFromDoiDialog />
+          </>
+        )}
         {createAction}
       </ActionBar>
-      <CreateFromDoiDialog />
     </>
   );
 };
-
-/* actions={
-  <>
-    <fetcher.Form method='GET'>
-      <Button variant='secondary' value='cancel' type='submit'>
-        {t('divaClient_cancelText')}
-      </Button>
-      <Button
-        variant='primary'
-        value='confirm'
-        type='submit'
-        onClick={navigateFromDoi}
-      >
-        {t('divaClient_createFromDoiText')}
-      </Button>
-    </fetcher.Form>
-  </>
-} */

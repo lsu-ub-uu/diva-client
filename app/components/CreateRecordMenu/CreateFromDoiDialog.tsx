@@ -1,19 +1,24 @@
 import { Alert } from '@/components/Alert/Alert';
 import { Fieldset } from '@/components/Input/Fieldset';
 import { Input } from '@/components/Input/Input';
-import type { loader } from '@/routes/resourceRoutes/validateDoi';
-import { useRef, useState } from 'react';
+import type { loader } from '@/routes/resourceRoutes/validateDoiRoute';
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { href, Link, useFetcher } from 'react-router';
-import { Dialog } from '../ConfirmDialog/Dialog';
+import { Dialog } from '../Dialog/Dialog';
+import { DialogTitle } from '../Dialog/DialogTitle';
+import styles from './CreateFromDoiDialog.module.css';
+import { Button } from '../Button/Button';
+import { DialogActions } from '../Dialog/DialogActions';
+import { DoiIcon } from '@/icons/icons';
+import { CircularLoader } from '../Loader/CircularLoader';
 
 export const CreateFromDoiDialog = () => {
   const ref = useRef<HTMLDialogElement>(null);
   const { t } = useTranslation();
   const fetcher = useFetcher<typeof loader>();
-  const [showResult, setShowResult] = useState(false);
   const pending = fetcher.state !== 'idle';
-  const result = showResult && !pending ? fetcher.data : undefined;
+  const result = !pending ? fetcher.data : undefined;
   const fieldError =
     result?.status === 'duplicate'
       ? 'divaClient_doiDuplicateText'
@@ -28,11 +33,14 @@ export const CreateFromDoiDialog = () => {
         : undefined;
 
   return (
-    <Dialog ref={ref} id='create-from-doi-dialog'>
+    <Dialog ref={ref} id='create-from-doi-dialog' className={styles.dialog}>
+      <DialogTitle>{t('divaClient_createFromDoiDialogTitleText')}</DialogTitle>
+      <Alert severity='neutral' className={styles.alert}>
+        {t('divaClient_createFromDoiDialogInfoText')}
+      </Alert>
       <fetcher.Form
         method='GET'
-        action={href('/validatedoi')}
-        onSubmit={() => setShowResult(true)}
+        action={href('/validateDoi')}
         aria-busy={pending}
       >
         <Fieldset label='DOI' errorMessage={fieldError}>
@@ -40,7 +48,7 @@ export const CreateFromDoiDialog = () => {
             name='doi'
             placeholder='10.xxxx/example'
             disabled={pending}
-            onChange={() => setShowResult(false)}
+            required
           />
         </Fieldset>
         {result?.status === 'duplicate' && result.duplicateId && (
@@ -49,18 +57,29 @@ export const CreateFromDoiDialog = () => {
               recordType: 'diva-output',
               recordId: encodeURIComponent(result.duplicateId),
             })}
+            className={styles.link}
           >
             {t('divaClient_viewExistingRecordText')} ({result.duplicateId})
           </Link>
         )}
         {serviceError && (
-          <div role='alert'>
+          <div role='alert' className={styles.alert}>
             <Alert severity='error'>{t(serviceError)}</Alert>
           </div>
         )}
-        <button type='submit' disabled={pending}>
-          Submit
-        </button>
+        <DialogActions>
+          <Button
+            variant='secondary'
+            type='button'
+            onClick={() => ref.current?.close()}
+          >
+            {t('divaClient_cancelText')}
+          </Button>
+          <Button variant='primary' type='submit' disabled={pending}>
+            {t('divaClient_fetchText')}
+            {pending ? <CircularLoader /> : <DoiIcon />}
+          </Button>
+        </DialogActions>
       </fetcher.Form>
     </Dialog>
   );

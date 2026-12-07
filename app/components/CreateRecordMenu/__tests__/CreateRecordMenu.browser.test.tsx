@@ -143,8 +143,8 @@ describe('CreateRecordMenu', () => {
         ),
       },
       {
-        path: '/validatedoi',
-        loader: () => ({ alert: { summary: 'DOI validation failed' } }),
+        path: '/validateDoi',
+        loader: () => ({ status: 'not_found' }),
         Component: () => null,
       },
     ]);
@@ -159,7 +159,7 @@ describe('CreateRecordMenu', () => {
       .element(screen.getByRole('textbox', { name: 'DOI' }))
       .toHaveAttribute('aria-invalid', 'true');
     await expect
-      .element(screen.getByText('DOI validation failed'))
+      .element(screen.getByText('divaClient_doiNotFoundText'))
       .toBeVisible();
   });
 
@@ -189,7 +189,7 @@ describe('CreateRecordMenu', () => {
         },
       },
       {
-        path: '/validatedoi',
+        path: '/validateDoi',
         loader: () =>
           redirect('/diva-output/create?doiToCopyFrom=10.1234%2Fexample'),
         Component: () => null,

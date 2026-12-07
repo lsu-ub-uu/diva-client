@@ -3,10 +3,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useBlocker, type BlockerFunction } from 'react-router';
 import { Button } from '../Button/Button';
-import {
-  ConfirmDialog,
-  useConfirmDialog,
-} from '../ConfirmDialog/ConfirmDialog';
+import { ConfirmDialog, useConfirmDialog } from '../Dialog/ConfirmDialog';
 
 interface FormNavigationBlockerProps {
   isDirty: boolean;
