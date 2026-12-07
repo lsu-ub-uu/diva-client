@@ -28,7 +28,9 @@ export const loader = async ({
     const { auth } = context.get(sessionContext);
     const recordType = dependencies.recordTypePool.get(params.recordType);
     const searchParams = url.searchParams;
-
+    const doiInputMetadata = dependencies.metadataPool.get(
+      'identifierDoiTextVar',
+    );
     const validationTypes = getValidationTypes(params.recordType, dependencies);
 
     const defaultFilters: Record<string, string> = {
@@ -55,6 +57,7 @@ export const loader = async ({
       validationTypes,
       searchView,
       searchParamsString: url.search,
+      doiInputMetadata,
     };
   } catch (error) {
     throw createRouteErrorResponse(error);
@@ -72,6 +75,7 @@ export default function RecordSearch({ loaderData }: Route.ComponentProps) {
     searchView,
     searchParamsString,
     recordTypeId,
+    doiInputMetadata,
   } = loaderData;
   const recordTypeLoaderData = useRouteLoaderData<typeof recordTypeLoader>(
     'routes/record/recordType',
@@ -87,6 +91,7 @@ export default function RecordSearch({ loaderData }: Route.ComponentProps) {
               recordType={recordTypeId}
               validationTypes={validationTypes}
               recordTypeTextId={recordTypeTextId}
+              doiInputMetadata={doiInputMetadata}
             />
           )}
         </div>

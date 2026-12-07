@@ -9,7 +9,7 @@ import type {
   CrossrefApiResponse,
   CrossrefWork,
 } from '@/data/crossRef/crossRefTypes';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getMetadataFromDoi } from '../getMetadataFromCrossRef.server';
 
 vi.mock('@/cora/httpClient.server', async (importOriginal) => {
@@ -29,6 +29,71 @@ describe('getMetadataFromDoi', async () => {
     await expect(getMetadataFromDoi('10.1000/xyz123')).rejects.toThrow(
       'Failed to fetch metadata from CrossRef: CROSSREF_MAILTO environment variable is not set',
     );
+  });
+
+  describe('CrossRef metadata cache', () => {
+    const work = { publisher: 'Publisher' } as CrossrefWork;
+    const response = {
+      data: { status: 'ok', message: work },
+    } as HttpResponse<CrossrefApiResponse<CrossrefWork>>;
+
+    beforeEach(() => {
+      vi.clearAllMocks();
+      vi.stubEnv('CROSSREF_MAILTO', 'test@example.com');
+      vi.stubEnv('CROSSREF_API_URL', 'https://api.crossref.org');
+      vi.mocked(httpClient.get).mockResolvedValue(response);
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.unstubAllEnvs();
+    });
+
+    it('caches successful results per DOI until the TTL expires', async () => {
+      vi.useFakeTimers();
+      const doi = '10.1000/cache-expiry';
+
+      expect(await getMetadataFromDoi(doi)).toEqual(work);
+      vi.advanceTimersByTime(24 * 60 * 60 * 1000 - 1);
+      expect(await getMetadataFromDoi(doi)).toEqual(work);
+      expect(httpClient.get).toHaveBeenCalledTimes(1);
+
+      vi.advanceTimersByTime(1);
+      await getMetadataFromDoi(doi);
+      expect(httpClient.get).toHaveBeenCalledTimes(2);
+
+      vi.stubEnv('CROSSREF_API_URL', 'https://other.example.com');
+      await getMetadataFromDoi(doi);
+      expect(httpClient.get).toHaveBeenCalledTimes(2);
+      await getMetadataFromDoi('10.1000/another-doi');
+      expect(httpClient.get).toHaveBeenCalledTimes(3);
+    });
+
+    it('does not cache failed requests', async () => {
+      vi.mocked(httpClient.get).mockRejectedValueOnce(
+        new HttpError(429, 'Rate limit exceeded.'),
+      );
+
+      await expect(
+        getMetadataFromDoi('10.1000/cache-failure'),
+      ).rejects.toBeInstanceOf(TooManyRequestsError);
+      expect(await getMetadataFromDoi('10.1000/cache-failure')).toEqual(work);
+      expect(httpClient.get).toHaveBeenCalledTimes(2);
+    });
+
+    it('evicts the least recently used entry when the cache is full', async () => {
+      for (let i = 0; i < 1000; i++) {
+        await getMetadataFromDoi(`10.1000/capacity-${i}`);
+      }
+
+      await getMetadataFromDoi('10.1000/capacity-0');
+      await getMetadataFromDoi('10.1000/capacity-new');
+      await getMetadataFromDoi('10.1000/capacity-0');
+      expect(httpClient.get).toHaveBeenCalledTimes(1001);
+
+      await getMetadataFromDoi('10.1000/capacity-1');
+      expect(httpClient.get).toHaveBeenCalledTimes(1002);
+    });
   });
 
   it('rejects when no CrossRef API url environment variable is set', async () => {

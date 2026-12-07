@@ -26,17 +26,20 @@ import { Button } from '../Button/Button';
 import { Menu, useMenu } from '../Menu/Menu';
 import { MenuItem } from '../Menu/MenuItem';
 import { CreateFromDoiDialog } from './CreateFromDoiDialog';
+import type { BFFMetadataTextVariable } from '@/cora/bffTypes.server';
 
 interface CreateRecordMenuProps {
   recordType?: string;
   validationTypes: Option[] | null;
   recordTypeTextId: string;
+  doiInputMetadata?: BFFMetadataTextVariable;
 }
 
 export const CreateRecordMenu = ({
   recordType,
   validationTypes,
   recordTypeTextId,
+  doiInputMetadata,
 }: CreateRecordMenuProps) => {
   const { t } = useTranslation();
   const { menuProps, triggerProps } = useMenu();
@@ -89,7 +92,7 @@ export const CreateRecordMenu = ({
             >
               <DoiIcon /> Skapa från DOI
             </Button>
-            <CreateFromDoiDialog />
+            <CreateFromDoiDialog doiInputMetadata={doiInputMetadata} />
           </>
         )}
         {createAction}

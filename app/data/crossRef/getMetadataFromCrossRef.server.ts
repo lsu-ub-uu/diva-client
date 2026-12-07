@@ -1,10 +1,16 @@
 import { httpClient, HttpError } from '@/cora/httpClient.server';
 import { NotFoundError } from '@/errorHandling/NotFoundError';
 import { TooManyRequestsError } from '@/errorHandling/TooManyRequestsError';
+import { createCache } from '@/utils/cache.server';
 import type {
   CrossrefApiResponse,
   CrossrefWork,
 } from '@/data/crossRef/crossRefTypes';
+
+const withCache = createCache<CrossrefWork>({
+  ttlMs: 24 * 60 * 60 * 1000,
+  maxEntries: 1000,
+});
 
 export const getMetadataFromDoi = async (
   doi: string,
@@ -15,11 +21,12 @@ export const getMetadataFromDoi = async (
     const requestUrl = new URL(`${apiUrl}/works/${doi}`);
     requestUrl.searchParams.set('mailto', mailto);
 
-    const response = await httpClient.get<CrossrefApiResponse<CrossrefWork>>(
-      requestUrl.toString(),
-    );
-
-    return response.data.message;
+    return await withCache(doi, async () => {
+      const response = await httpClient.get<CrossrefApiResponse<CrossrefWork>>(
+        requestUrl.toString(),
+      );
+      return response.data.message;
+    });
   } catch (error) {
     if (error instanceof HttpError) {
       if (error.status === 404) {

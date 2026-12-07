@@ -2,7 +2,9 @@ import { Alert } from '@/components/Alert/Alert';
 import { Fieldset } from '@/components/Input/Fieldset';
 import { Input } from '@/components/Input/Input';
 import type { loader } from '@/routes/resourceRoutes/validateDoiRoute';
-import { useRef } from 'react';
+import type { BFFMetadataTextVariable } from '@/cora/bffTypes.server';
+
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { href, Link, useFetcher } from 'react-router';
 import { Dialog } from '../Dialog/Dialog';
@@ -13,8 +15,23 @@ import { DialogActions } from '../Dialog/DialogActions';
 import { DoiIcon } from '@/icons/icons';
 import { CircularLoader } from '../Loader/CircularLoader';
 
-export const CreateFromDoiDialog = () => {
+interface CreateFromDoiDialogProps {
+  doiInputMetadata: BFFMetadataTextVariable;
+}
+
+const getClientError = (input: HTMLInputElement) => {
+  if (input.validity.valueMissing) return 'divaClient_fieldRequiredText';
+  if (input.validity.patternMismatch)
+    return 'divaClient_fieldInvalidFormatText';
+  return undefined;
+};
+
+export const CreateFromDoiDialog = ({
+  doiInputMetadata,
+}: CreateFromDoiDialogProps) => {
   const ref = useRef<HTMLDialogElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const [clientError, setClientError] = useState<string>();
   const { t } = useTranslation();
   const fetcher = useFetcher<typeof loader>();
   const pending = fetcher.state !== 'idle';
@@ -32,8 +49,19 @@ export const CreateFromDoiDialog = () => {
         ? 'divaClient_doiValidationFailedText'
         : undefined;
 
+  const regex = doiInputMetadata.regEx;
+
   return (
-    <Dialog ref={ref} id='create-from-doi-dialog' className={styles.dialog}>
+    <Dialog
+      ref={ref}
+      id='create-from-doi-dialog'
+      className={styles.dialog}
+      onClose={() => {
+        formRef.current?.reset();
+        setClientError(undefined);
+        fetcher.reset();
+      }}
+    >
       <DialogTitle>{t('divaClient_createFromDoiDialogTitleText')}</DialogTitle>
       <Alert severity='neutral' className={styles.alert}>
         {t('divaClient_createFromDoiDialogInfoText')}
@@ -42,13 +70,30 @@ export const CreateFromDoiDialog = () => {
         method='GET'
         action={href('/validateDoi')}
         aria-busy={pending}
+        ref={formRef}
       >
-        <Fieldset label='DOI' errorMessage={fieldError}>
+        <Fieldset
+          label='DOI'
+          errorMessage={clientError ?? fieldError}
+          info={{
+            title: doiInputMetadata.textId,
+            body: doiInputMetadata.defTextId,
+          }}
+        >
           <Input
             name='doi'
             placeholder='10.xxxx/example'
             disabled={pending}
+            pattern={regex}
             required
+            onInvalid={(event) => {
+              event.preventDefault();
+              event.currentTarget.focus();
+              setClientError(getClientError(event.currentTarget));
+            }}
+            onChange={(event) => {
+              setClientError(getClientError(event.currentTarget));
+            }}
           />
         </Fieldset>
         {result?.status === 'duplicate' && result.duplicateId && (

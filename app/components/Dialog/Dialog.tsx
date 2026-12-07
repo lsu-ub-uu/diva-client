@@ -1,26 +1,20 @@
 import clsx from 'clsx';
-import { type ReactNode, type Ref } from 'react';
+import { type ReactNode } from 'react';
 import styles from './Dialog.module.css';
 
-interface ConfirmDialogProps {
+interface DialogProps extends React.DialogHTMLAttributes<HTMLDialogElement> {
   children?: ReactNode;
-  ref: Ref<HTMLDialogElement>;
-  id?: string;
+  ref?: React.Ref<HTMLDialogElement>;
   className?: string;
 }
 
-export const Dialog = ({
-  children,
-  ref,
-  id,
-  className,
-}: ConfirmDialogProps) => {
+export const Dialog = ({ children, ref, className, ...rest }: DialogProps) => {
   return (
     <dialog
       ref={ref}
-      id={id}
       className={clsx(styles.dialog, className)}
       closedby='any'
+      {...rest}
     >
       {children}
     </dialog>
