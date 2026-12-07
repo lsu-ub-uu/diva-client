@@ -48,7 +48,7 @@ import { cleanFormData } from '@/utils/cleanFormData';
 import { createNotificationFromHttpError } from '@/utils/createNotificationFromHttpError';
 import { getMemberFromHostname } from '@/utils/getMemberFromHostname';
 import { assertDefined } from '@/utils/invariant';
-import { mapDoiToDefaultValue } from '@/utils/mapDoiToDefaultValue';
+import { mapDoiToDivaOutput } from '@/data/crossRef/mapCrossRefWorkToDivaOutput';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { useDeferredValue, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -58,6 +58,7 @@ import { getDependencies } from 'server/dependencies/depencencies';
 import { i18nContext } from 'server/i18n';
 import type { Route } from '../record/+types/recordCreate';
 import css from './record.css?url';
+import { getMetadataFromDoi } from '@/data/crossRef/getMetadataFromCrossRef.server';
 
 export const loader = async ({
   request,
@@ -78,11 +79,12 @@ export const loader = async ({
     const doiToCopyFrom = url.searchParams.get('doiToCopyFrom');
 
     let fetchedDefaultValuesFromDoi: Awaited<
-      ReturnType<typeof mapDoiToDefaultValue>
+      ReturnType<typeof mapDoiToDivaOutput>
     >;
     if (doiToCopyFrom && auth) {
       try {
-        fetchedDefaultValuesFromDoi = await mapDoiToDefaultValue(doiToCopyFrom);
+        const crossRefWork = await getMetadataFromDoi(doiToCopyFrom);
+        fetchedDefaultValuesFromDoi = await mapDoiToDivaOutput(crossRefWork);
       } catch (error) {
         const session = await getSessionFromCookie(request);
         session.flash('notification', {
@@ -101,9 +103,6 @@ export const loader = async ({
 
     if (!validationTypeId) {
       validationTypeId = doiValidationType?.validationType?.value ?? null;
-      /*       return redirect(
-        `${request.url}/${recordType}/create?validationType=${validationTypeId}`,
-      ); */
     }
 
     let recordToCopy: BFFDataRecordData | undefined;

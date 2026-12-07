@@ -1,4 +1,3 @@
-import { httpClient } from '@/cora/httpClient.server';
 import { mapISO639_1_to_ISO639_2b } from '@/utils/mapLanguageCode';
 import type {
   CrossrefContributor,
@@ -6,7 +5,7 @@ import type {
   CrossrefPartialDate,
   CrossrefUpdate,
   CrossrefWork,
-} from './mapDoiToDefaultValue.types';
+} from './crossRefTypes';
 
 const crossrefRoleToRelator: Record<string, string> = {
   author: 'aut',
@@ -16,24 +15,7 @@ const crossrefRoleToRelator: Record<string, string> = {
   translator: 'trl',
 };
 
-const fetchCrossrefWork = async (doi: string): Promise<CrossrefWork> => {
-  const url = new URL(
-    `https://api.crossref.org/works/${encodeURIComponent(doi)}`,
-  );
-  const mailto = process.env.CROSSREF_MAILTO;
-  if (mailto) {
-    url.searchParams.set('mailto', mailto);
-  }
-
-  const { data } = await httpClient.get<{ message: CrossrefWork }>(
-    url.toString(),
-  );
-  return data.message;
-};
-
-export const mapDoiToDefaultValue = async (doi: string) => {
-  const work = await fetchCrossrefWork(doi);
-
+export const mapDoiToDivaOutput = async (work: CrossrefWork) => {
   const mappedEntries = Object.entries(work).map(([key, value]) => ({
     key,
     mapped: mapCrossrefEntry(
@@ -52,9 +34,6 @@ export const mapDoiToDefaultValue = async (doi: string) => {
     {},
   );
 
-  if (Object.keys(values).length === 0) {
-    return undefined;
-  }
   return { output: values };
 };
 
@@ -62,7 +41,7 @@ const mapCrossrefEntry = (
   key: string,
   value: CrossrefWork[keyof CrossrefWork],
   work: CrossrefWork,
-): Record<string, unknown> | null | undefined => {
+) => {
   switch (key) {
     case 'title':
       return mapTitle(value as CrossrefWork['title']);
@@ -76,10 +55,7 @@ const mapCrossrefEntry = (
     case 'container-title':
       return mapContainerTitle(value as CrossrefWork['container-title']);
     case 'abstract':
-      return mapAbstract(
-        value as CrossrefWork['abstract'],
-        work.license,
-      );
+      return mapAbstract(value as CrossrefWork['abstract'], work.license);
     case 'publisher':
       return mapPublisher(value as CrossrefWork['publisher']);
     case 'language':
@@ -250,10 +226,10 @@ const mapPublisher = (
 ): Record<string, unknown> | undefined =>
   typeof value === 'string'
     ? {
-      name_otherType_publisher_type_corporate: [
-        { namePart_type_publisher: { value } },
-      ],
-    }
+        name_otherType_publisher_type_corporate: [
+          { namePart_type_publisher: { value } },
+        ],
+      }
     : undefined;
 
 const mapLanguage = (
@@ -261,16 +237,16 @@ const mapLanguage = (
 ): Record<string, unknown> | undefined =>
   typeof value === 'string'
     ? {
-      language: [
-        {
-          'languageTerm_authority_iso639-2b_type_code': {
-            value: mapISO639_1_to_ISO639_2b(value),
-            _type: 'code',
-            _authority: 'iso639-2b',
+        language: [
+          {
+            'languageTerm_authority_iso639-2b_type_code': {
+              value: mapISO639_1_to_ISO639_2b(value),
+              _type: 'code',
+              _authority: 'iso639-2b',
+            },
           },
-        },
-      ],
-    }
+        ],
+      }
     : undefined;
 
 const mapDoi = (
@@ -320,12 +296,12 @@ const mapUpdates = (
 
   return mappedDates.length > 0
     ? {
-      originInfo: mappedDates.reduce(
-        (mergedDates, mappedDate) =>
-          mergeMappedValues(mergedDates, mappedDate),
-        {},
-      ),
-    }
+        originInfo: mappedDates.reduce(
+          (mergedDates, mappedDate) =>
+            mergeMappedValues(mergedDates, mappedDate),
+          {},
+        ),
+      }
     : undefined;
 };
 
@@ -577,7 +553,7 @@ const mapCrossrefTypeToValidationType = (
   return validationTypes[crossrefType];
 };
 
-/* const fullMapCrossrefTypeToValidationType = (
+/* const fullMapCrossrefTypeToValidationTyp e = (
   crossrefType: string,
 ): string | undefined => {
   const validationTypes: Record<string, string> = {
