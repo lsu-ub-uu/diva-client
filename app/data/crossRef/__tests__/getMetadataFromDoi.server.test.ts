@@ -5,7 +5,10 @@ import {
 } from '@/cora/httpClient.server';
 import { NotFoundError } from '@/errorHandling/NotFoundError';
 import { TooManyRequestsError } from '@/errorHandling/TooManyRequestsError';
-import type { CrossrefWork } from '@/data/crossRef/crossRefTypes';
+import type {
+  CrossrefApiResponse,
+  CrossrefWork,
+} from '@/data/crossRef/crossRefTypes';
 import { describe, expect, it, vi } from 'vitest';
 import { getMetadataFromDoi } from '../getMetadataFromCrossRef.server';
 
@@ -101,8 +104,8 @@ describe('getMetadataFromDoi', async () => {
       publisher: 'Uncontrolled Publisher',
     } as CrossrefWork;
     vi.mocked(httpClient).get.mockResolvedValue({
-      data: mockCrossRefWork,
-    } as HttpResponse<CrossrefWork>);
+      data: { status: 'ok', message: mockCrossRefWork },
+    } as HttpResponse<CrossrefApiResponse<CrossrefWork>>);
 
     await getMetadataFromDoi('10.1000/xyz123');
 

@@ -1,20 +1,44 @@
 import { httpClient, HttpError } from '@/cora/httpClient.server';
 import { NotFoundError } from '@/errorHandling/NotFoundError';
 import { TooManyRequestsError } from '@/errorHandling/TooManyRequestsError';
-import type { CrossrefWork } from '@/data/crossRef/crossRefTypes';
+import type {
+  CrossrefApiResponse,
+  CrossrefWork,
+} from '@/data/crossRef/crossRefTypes';
 
-export const getMetadataFromDoi = async (doi: string) => {
+export const getMetadataFromDoi = async (
+  doi: string,
+): Promise<CrossrefWork> => {
   const { mailto, apiUrl } = getEnvVars();
 
   try {
     const requestUrl = new URL(`${apiUrl}/works/${doi}`);
     requestUrl.searchParams.set('mailto', mailto);
 
-    const response = await httpClient.get<CrossrefWork>(requestUrl.toString());
+    const response = await httpClient.get<CrossrefApiResponse<CrossrefWork>>(
+      requestUrl.toString(),
+    );
 
-    return response.data;
+    return response.data.message;
   } catch (error) {
-    handleError(error);
+    if (error instanceof HttpError) {
+      if (error.status === 404) {
+        throw new NotFoundError(
+          `Failed to fetch metadata from CrossRef: Resource not found.`,
+        );
+      }
+
+      if (error.status === 429) {
+        throw new TooManyRequestsError(
+          `Failed to fetch metadata from CrossRef: Rate limit exceeded.`,
+        );
+      }
+
+      throw new Error(`Failed to fetch metadata from CrossRef: ${error.body}`);
+    }
+    throw new Error(
+      `Failed to fetch metadata from CrossRef: ${(error as Error).message}`,
+    );
   }
 };
 
@@ -33,25 +57,4 @@ export const getEnvVars = () => {
     );
   }
   return { mailto, apiUrl };
-};
-
-const handleError = (error: unknown) => {
-  if (error instanceof HttpError) {
-    if (error.status === 404) {
-      throw new NotFoundError(
-        `Failed to fetch metadata from CrossRef: Resource not found.`,
-      );
-    }
-
-    if (error.status === 429) {
-      throw new TooManyRequestsError(
-        `Failed to fetch metadata from CrossRef: Rate limit exceeded.`,
-      );
-    }
-
-    throw new Error(`Failed to fetch metadata from CrossRef: ${error.body}`);
-  }
-  throw new Error(
-    `Failed to fetch metadata from CrossRef: ${(error as Error).message}`,
-  );
 };

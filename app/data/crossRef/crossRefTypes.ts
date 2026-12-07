@@ -1,3 +1,9 @@
+export interface CrossrefApiResponse<T> {
+  status: string;
+  message: T;
+  'message-type': string;
+  'message-version': string;
+}
 export type CrossrefWorkType =
   | 'book-section'
   | 'monograph'

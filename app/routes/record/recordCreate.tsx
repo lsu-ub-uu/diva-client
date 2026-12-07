@@ -78,13 +78,11 @@ export const loader = async ({
     const copyFromRecordId = url.searchParams.get('copyFrom');
     const doiToCopyFrom = url.searchParams.get('doiToCopyFrom');
 
-    let fetchedDefaultValuesFromDoi: Awaited<
-      ReturnType<typeof mapDoiToDivaOutput>
-    >;
+    let divaOutputFromDoi: Awaited<ReturnType<typeof mapDoiToDivaOutput>>;
     if (doiToCopyFrom && auth) {
       try {
         const crossRefWork = await getMetadataFromDoi(doiToCopyFrom);
-        fetchedDefaultValuesFromDoi = await mapDoiToDivaOutput(crossRefWork);
+        divaOutputFromDoi = await mapDoiToDivaOutput(crossRefWork);
       } catch (error) {
         const session = await getSessionFromCookie(request);
         session.flash('notification', {
@@ -98,7 +96,7 @@ export const loader = async ({
         });
       }
     }
-    const doiValidationType = fetchedDefaultValuesFromDoi?.output.recordInfo as
+    const doiValidationType = divaOutputFromDoi?.output.recordInfo as
       { validationType?: { value?: string } } | undefined;
 
     if (!validationTypeId) {
@@ -119,9 +117,9 @@ export const loader = async ({
       ? cleanRecordForCopy(recordToCopy.data)
       : undefined;
     const copyFromRoots = Object.keys(copyFromValues ?? {});
-    const doiValues = fetchedDefaultValuesFromDoi
+    const doiValues = divaOutputFromDoi
       ? Object.fromEntries(
-          Object.entries(fetchedDefaultValuesFromDoi).filter(
+          Object.entries(divaOutputFromDoi).filter(
             ([root]) => !copyFromRoots.includes(root),
           ),
         )
@@ -168,7 +166,7 @@ export const loader = async ({
     const defaultValues = createDefaultValuesFromFormSchema(
       formDefinition,
       {
-        ...fetchedDefaultValuesFromDoi,
+        ...divaOutputFromDoi,
         ...copyFromValues,
       },
       member,
@@ -391,13 +389,16 @@ export default function CreateRecordRoute({
   const doiAlert = doiValues.length > 0 && (
     <Alert severity='neutral' className='error-alert'>
       <AlertTitle>{t('divaClient_createFromDoiText')}</AlertTitle>
-      <ul>
-        {doiValues.map(({ fieldName, value }, index) => (
-          <li key={`${fieldName}-${index}`}>
-            <strong>{t(fieldName)}:</strong> {value}
-          </li>
-        ))}
-      </ul>
+      <details>
+        <summary>{t('divaClient_doiDetailsSummary')}</summary>
+        <ul>
+          {doiValues.map(({ fieldName, value }, index) => (
+            <li key={`${fieldName}-${index}`}>
+              <strong>{t(fieldName)}:</strong> {value}
+            </li>
+          ))}
+        </ul>
+      </details>
     </Alert>
   );
   if (!formDefinition) {
