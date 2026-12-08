@@ -376,7 +376,7 @@ export default function CreateRecordRoute({
     validationTypes,
   } = loaderData;
   const [previewData, setPreviewData] = useState<BFFDataRecordData | null>(
-    null,
+    defaultValues as BFFDataRecordData,
   );
   const deferredPreviewData = useDeferredValue(previewData);
   const doiFieldLabelKeys = formDefinition
