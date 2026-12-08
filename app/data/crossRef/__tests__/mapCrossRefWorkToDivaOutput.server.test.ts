@@ -38,7 +38,9 @@ describe('mapDoiToDivaOutput', async () => {
     });
     it('maps title with mathMl superscript', async () => {
       const crossRefWork: CrossrefWork = {
-        title: ['Lifetime measurements of low-lying states in odd-mass isotopes\n                    <mml:math xmlns:mml="http://www.w3.org/1998/Math/MathML">\n                      <mml:mmultiscripts>\n                        <mml:mi>Te</mml:mi>\n                        <mml:mprescripts/>\n                        <mml:none/>\n                        <mml:mrow>\n                          <mml:mn>117</mml:mn>\n                          <mml:mo>,</mml:mo>\n                          <mml:mn>119</mml:mn>\n                        </mml:mrow>\n                      </mml:mmultiscripts>\n                    </mml:math>\n                    and the nature of vibration in Te isotopes'],
+        title: [
+          'Lifetime measurements of low-lying states in odd-mass isotopes\n                    <mml:math xmlns:mml="http://www.w3.org/1998/Math/MathML">\n                      <mml:mmultiscripts>\n                        <mml:mi>Te</mml:mi>\n                        <mml:mprescripts/>\n                        <mml:none/>\n                        <mml:mrow>\n                          <mml:mn>117</mml:mn>\n                          <mml:mo>,</mml:mo>\n                          <mml:mn>119</mml:mn>\n                        </mml:mrow>\n                      </mml:mmultiscripts>\n                    </mml:math>\n                    and the nature of vibration in Te isotopes',
+        ],
       };
 
       const mapping = await mapDoiToDivaOutput(crossRefWork);
@@ -46,7 +48,8 @@ describe('mapDoiToDivaOutput', async () => {
         output: {
           titleInfo: {
             title: {
-              value: 'Lifetime measurements of low-lying states in odd-mass isotopes ¹¹⁷,¹¹⁹Te and the nature of vibration in Te isotopes',
+              value:
+                'Lifetime measurements of low-lying states in odd-mass isotopes ¹¹⁷,¹¹⁹Te and the nature of vibration in Te isotopes',
             },
           },
         },
@@ -82,20 +85,17 @@ describe('mapDoiToDivaOutput', async () => {
         output: {
           titleInfo: {
             title: {
-              _lang: '',
               value: 'Example Title',
             },
           },
           titleInfo_type_alternative: [
             {
-              _lang: '',
               _type: 'alternative',
               title: {
                 value: 'Another Title',
               },
             },
             {
-              _lang: '',
               _type: 'alternative',
               title: {
                 value: 'Third Title',
@@ -118,7 +118,7 @@ describe('mapDoiToDivaOutput', async () => {
     });
     it('does not map prefix', async () => {
       const crossRefWork: CrossrefWork = {
-        prefix: '10.1000',
+        prefix: 'https://orcid.org/',
       };
 
       const mapping = await mapDoiToDivaOutput(crossRefWork);
@@ -327,20 +327,17 @@ describe('mapDoiToDivaOutput', async () => {
         output: {
           titleInfo: {
             subtitle: {
-              _lang: '',
               value: 'Example SubTitle',
             },
           },
           titleInfo_type_alternative: [
             {
-              _lang: '',
               _type: 'alternative',
               subtitle: {
                 value: 'Another SubTitle',
               },
             },
             {
-              _lang: '',
               _type: 'alternative',
               subtitle: {
                 value: 'Third SubTitle',
@@ -535,13 +532,7 @@ describe('mapDoiToDivaOutput', async () => {
         },
       });
     });
-    it.todo('maps archive');
 
-    it.todo('maps license');
-
-    it.todo('maps funder');
-
-    it.todo('maps assertion');
     it('maps author', async () => {
       const crossRefWork: CrossrefWork = {
         author: [
@@ -707,19 +698,6 @@ describe('mapDoiToDivaOutput', async () => {
       });
     });
 
-    it.todo('maps editor');
-    it.todo('maps chair');
-    it.todo('maps translator');
-
-    it.todo('maps update-policy');
-    it.todo('maps link');
-    it.todo('maps clinical-trial-number');
-    it.todo('maps alternative-id');
-    it.todo('maps reference');
-    it.todo('maps content-domain');
-    it.todo('maps relation');
-    it.todo('maps review');
-    it.todo('maps publisher-location');
     it('maps original-title', async () => {
       const crossRefWork: CrossrefWork = {
         'original-title': ['Example Title', 'Another Title', 'Third Title'],
@@ -730,21 +708,18 @@ describe('mapDoiToDivaOutput', async () => {
         output: {
           titleInfo_type_alternative: [
             {
-              _lang: '',
               _type: 'alternative',
               title: {
                 value: 'Example Title',
               },
             },
             {
-              _lang: '',
               _type: 'alternative',
               title: {
                 value: 'Another Title',
               },
             },
             {
-              _lang: '',
               _type: 'alternative',
               title: {
                 value: 'Third Title',
@@ -764,21 +739,18 @@ describe('mapDoiToDivaOutput', async () => {
         output: {
           titleInfo_type_alternative: [
             {
-              _lang: '',
               _type: 'alternative',
               title: {
                 value: 'Example Title',
               },
             },
             {
-              _lang: '',
               _type: 'alternative',
               title: {
                 value: 'Another Title',
               },
             },
             {
-              _lang: '',
               _type: 'alternative',
               title: {
                 value: 'Third Title',
@@ -788,8 +760,25 @@ describe('mapDoiToDivaOutput', async () => {
         },
       });
     });
+    it('skips abstract', async () => {
+      const crossRefWork: CrossrefWork = {
+        license: [
+          {
+            start: {
+              'date-parts': [[2021, 11, 16]],
+            },
+            'content-version': 'vor',
+            'delay-in-days': 237,
+            URL: 'https://creativecommons.org/licenses/by-nc-nd/4.0/',
+          },
+        ],
+        abstract: 'Some abstract text.',
+      };
+      const mapping = await mapDoiToDivaOutput(crossRefWork);
+      expect(mapping).toStrictEqual({ output: {} });
+    });
 
-    it('skips abstract without license', async () => {
+    /* it('skips abstract without license', async () => {
       const crossRefWork: CrossrefWork = {
         abstract:
           '<jats:title>Summary</jats:title>\n               <jats:p>Autoantibodies related to rheumatoid arthritis (RA), such as anti-citrullinated protein antibodies (ACPA).</jats:p>',
@@ -841,21 +830,84 @@ describe('mapDoiToDivaOutput', async () => {
           },
         ],
         abstract:
-          "<jats:title>Zusammenfassung</jats:title>\n                  <jats:sec>\n                    <jats:title>Einleitung</jats:title>\n                    <jats:p>Nach der Collectivity-of-Drinking-Cultures-Theorie von Skog finden Veränderungen des Alkoholkonsums in allen Bevölkerungsgruppen und -schichten als parallele Verschiebungen statt. Ziele des vorliegenden Beitrags sind (1) die Darstellung zeitlicher Trends des riskanten Konsums und des episodischen Rauschtrinkens nach Altersgruppen und Geschlecht und (2) die Prüfung, ob die Trends in allen Altersgruppen parallel verlaufen („Kollektivität“) oder zwischen Altersgruppen divergieren („Polarisierung“).</jats:p>\n                  </jats:sec>\n                  <jats:sec>\n                    <jats:title>Methoden</jats:title>\n                    <jats:p>Datengrundlage sind 9 Erhebungen des Epidemiologischen Suchtsurveys (ESA) zwischen 1995 und 2018. Als Schwellenwert für riskanten Alkoholkonsum wurde ein täglicher Konsum von mehr als 12 g Reinalkohol bei Frauen beziehungsweise 24 g bei Männern herangezogen. Episodisches Rauschtrinken wurde als Konsum von 5 oder mehr Gläsern Alkohol (ca. 70 g Reinalkohol) an mindestens einem Tag in den letzten 30 Tagen definiert. Lineare Regressionen wurden für die Vorhersage des zeitlichen Effekts auf riskanten Konsum bzw. Rauschkonsum nach Altersgruppen (18–29, 30–39, 40–49 und 50–59 Jahre) und Geschlecht getrennt berechnet und auf Unterschiede geprüft.</jats:p>\n                  </jats:sec>\n                  <jats:sec>\n                    <jats:title>Ergebnisse</jats:title>\n                    <jats:p>Die Entwicklungen riskanten Alkoholkonsums nach Altersgruppen verlaufen bei Männern weitgehend parallel, bei Frauen gegenläufig. Die Trends des episodischen Rauschtrinken weisen bei beiden Geschlechtern keine parallele Entwicklung auf: Während in der jüngsten und ältesten Altersgruppe die Prävalenz im Zeitverlauf anstieg, sank sie in den übrigen Altersgruppen.</jats:p>\n                  </jats:sec>\n                  <jats:sec>\n                    <jats:title>Diskussion</jats:title>\n                    <jats:p>Vor dem Hintergrund einer generellen Abnahme spricht die Zunahme in den Trends risikoreichen Alkoholkonsums in bestimmten Gruppen für einen Ausbau verhaltenspräventiver Maßnahmen. Zur Fortsetzung der positiven Entwicklung und der Vermeidung einer Trendumkehr sollten zudem auf die Gesamtbevölkerung ausgerichtete Präventionsanstrengungen intensiviert werden, beispielsweise durch Erhöhung der Alkoholsteuer oder Reduktion der Verfügbarkeit von Alkohol.</jats:p>\n                  </jats:sec>",
+          '<jats:title>Zusammenfassung</jats:title>\n                  <jats:sec>\n                    <jats:title>Einleitung</jats:title>\n                    <jats:p>Nach der Collectivity-of-Drinking-Cultures-Theorie von Skog finden Veränderungen des Alkoholkonsums in allen Bevölkerungsgruppen und -schichten als parallele Verschiebungen statt. Ziele des vorliegenden Beitrags sind (1) die Darstellung zeitlicher Trends des riskanten Konsums und des episodischen Rauschtrinkens nach Altersgruppen und Geschlecht und (2) die Prüfung, ob die Trends in allen Altersgruppen parallel verlaufen („Kollektivität“) oder zwischen Altersgruppen divergieren („Polarisierung“).</jats:p>\n                  </jats:sec>\n                  <jats:sec>\n                    <jats:title>Methoden</jats:title>\n                    <jats:p>Datengrundlage sind 9 Erhebungen des Epidemiologischen Suchtsurveys (ESA) zwischen 1995 und 2018. Als Schwellenwert für riskanten Alkoholkonsum wurde ein täglicher Konsum von mehr als 12 g Reinalkohol bei Frauen beziehungsweise 24 g bei Männern herangezogen. Episodisches Rauschtrinken wurde als Konsum von 5 oder mehr Gläsern Alkohol (ca. 70 g Reinalkohol) an mindestens einem Tag in den letzten 30 Tagen definiert. Lineare Regressionen wurden für die Vorhersage des zeitlichen Effekts auf riskanten Konsum bzw. Rauschkonsum nach Altersgruppen (18–29, 30–39, 40–49 und 50–59 Jahre) und Geschlecht getrennt berechnet und auf Unterschiede geprüft.</jats:p>\n                  </jats:sec>\n                  <jats:sec>\n                    <jats:title>Ergebnisse</jats:title>\n                    <jats:p>Die Entwicklungen riskanten Alkoholkonsums nach Altersgruppen verlaufen bei Männern weitgehend parallel, bei Frauen gegenläufig. Die Trends des episodischen Rauschtrinken weisen bei beiden Geschlechtern keine parallele Entwicklung auf: Während in der jüngsten und ältesten Altersgruppe die Prävalenz im Zeitverlauf anstieg, sank sie in den übrigen Altersgruppen.</jats:p>\n                  </jats:sec>\n                  <jats:sec>\n                    <jats:title>Diskussion</jats:title>\n                    <jats:p>Vor dem Hintergrund einer generellen Abnahme spricht die Zunahme in den Trends risikoreichen Alkoholkonsums in bestimmten Gruppen für einen Ausbau verhaltenspräventiver Maßnahmen. Zur Fortsetzung der positiven Entwicklung und der Vermeidung einer Trendumkehr sollten zudem auf die Gesamtbevölkerung ausgerichtete Präventionsanstrengungen intensiviert werden, beispielsweise durch Erhöhung der Alkoholsteuer oder Reduktion der Verfügbarkeit von Alkohol.</jats:p>\n                  </jats:sec>',
       };
 
       const mapping = await mapDoiToDivaOutput(crossRefWork);
       const mappedAbstract = mapping?.output?.abstract as
-        | Array<{ value: string; _lang: string }>
-        | undefined;
+        Array<{ value: string; _lang: string }> | undefined;
       expect(mappedAbstract).toStrictEqual([
         {
           _lang: '',
           value: [
+            'Einleitung',
             'Nach der Collectivity-of-Drinking-Cultures-Theorie von Skog finden Veränderungen des Alkoholkonsums in allen Bevölkerungsgruppen und -schichten als parallele Verschiebungen statt. Ziele des vorliegenden Beitrags sind (1) die Darstellung zeitlicher Trends des riskanten Konsums und des episodischen Rauschtrinkens nach Altersgruppen und Geschlecht und (2) die Prüfung, ob die Trends in allen Altersgruppen parallel verlaufen („Kollektivität“) oder zwischen Altersgruppen divergieren („Polarisierung“).',
+            'Methoden',
             'Datengrundlage sind 9 Erhebungen des Epidemiologischen Suchtsurveys (ESA) zwischen 1995 und 2018. Als Schwellenwert für riskanten Alkoholkonsum wurde ein täglicher Konsum von mehr als 12 g Reinalkohol bei Frauen beziehungsweise 24 g bei Männern herangezogen. Episodisches Rauschtrinken wurde als Konsum von 5 oder mehr Gläsern Alkohol (ca. 70 g Reinalkohol) an mindestens einem Tag in den letzten 30 Tagen definiert. Lineare Regressionen wurden für die Vorhersage des zeitlichen Effekts auf riskanten Konsum bzw. Rauschkonsum nach Altersgruppen (18–29, 30–39, 40–49 und 50–59 Jahre) und Geschlecht getrennt berechnet und auf Unterschiede geprüft.',
+            'Ergebnisse',
             'Die Entwicklungen riskanten Alkoholkonsums nach Altersgruppen verlaufen bei Männern weitgehend parallel, bei Frauen gegenläufig. Die Trends des episodischen Rauschtrinken weisen bei beiden Geschlechtern keine parallele Entwicklung auf: Während in der jüngsten und ältesten Altersgruppe die Prävalenz im Zeitverlauf anstieg, sank sie in den übrigen Altersgruppen.',
+            'Diskussion',
             'Vor dem Hintergrund einer generellen Abnahme spricht die Zunahme in den Trends risikoreichen Alkoholkonsums in bestimmten Gruppen für einen Ausbau verhaltenspräventiver Maßnahmen. Zur Fortsetzung der positiven Entwicklung und der Vermeidung einer Trendumkehr sollten zudem auf die Gesamtbevölkerung ausgerichtete Präventionsanstrengungen intensiviert werden, beispielsweise durch Erhöhung der Alkoholsteuer oder Reduktion der Verfügbarkeit von Alkohol.',
+          ].join('\n\n'),
+        },
+      ]);
+    });
+    it('normalizes paragraph whitespace without splitting inline formatting', async () => {
+      const crossRefWork: CrossrefWork = {
+        license: [
+          {
+            start: { 'date-parts': [[2021, 11, 16]] },
+            'content-version': 'vor',
+            'delay-in-days': 237,
+            URL: 'https://creativecommons.org/licenses/by-nc-nd/4.0/',
+          },
+        ],
+        abstract:
+          '<jats:title>Abstract</jats:title><jats:sec><jats:title>  Main\n heading </jats:title><jats:p>\n  Some <jats:bold>important</jats:bold> text,\n  with <jats:italic>formatting</jats:italic> and a\u202fnarrow space. \n</jats:p><jats:p> \n </jats:p><jats:p> Second\t paragraph. </jats:p></jats:sec>',
+      };
+
+      const mapping = await mapDoiToDivaOutput(crossRefWork);
+      expect(mapping?.output?.abstract).toStrictEqual([
+        {
+          _lang: '',
+          value:
+            'Main heading\n\nSome important text, with formatting and a\u202fnarrow space.\n\nSecond paragraph.',
+        },
+      ]);
+    });
+    it('maps section and inline headings while removing abstract indentation', async () => {
+      const crossRefWork: CrossrefWork = {
+        license: [
+          {
+            start: {
+              'date-parts': [[2021, 11, 16]],
+            },
+            'content-version': 'vor',
+            'delay-in-days': 237,
+            URL: 'https://creativecommons.org/licenses/by-nc-nd/4.0/',
+          },
+        ],
+        abstract:
+          '<jats:sec>\n                    <jats:title>Background</jats:title>\n                    <jats:p>Internet-based interventions have demonstrated promising effects in the management of chronic pain, offering scalable access to evidence-based treatments. However, their effectiveness is closely linked to usability, acceptability, and user engagement. MobACT is a guided internet-based Acceptance and Commitment Therapy (ACT) intervention originally developed in Sweden, later translated and adapted for the Italian population. Before clinical evaluation, usability testing is essential to ensure accessibility and functional optimization.</jats:p>\n                  </jats:sec>\n                  <jats:sec>\n                    <jats:title>Objective</jats:title>\n                    <jats:p>This study aimed to evaluate the usability of the Italian version of MobACT by examining user interaction with the platform, perceived ease of use, navigational performance, and overall perceived usefulness of the intervention.</jats:p>\n                  </jats:sec>\n                  <jats:sec>\n                    <jats:title>Methods</jats:title>\n                    <jats:p>A formative, cross-sectional mixed-methods usability evaluation was conducted with 10 adults living with chronic pain. The assessment combined task analysis, the System Usability Scale (SUS), and semi-structured qualitative interviews.</jats:p>\n                  </jats:sec>\n                  <jats:sec>\n                    <jats:title>Results</jats:title>\n                    <jats:p>\n                      Overall usability was high, with a mean SUS score of 87.25 (SD = 7.93), indicating excellent perceived usability. Task analysis showed that most navigation tasks were completed successfully, with limited errors and minimal help requests. Difficulty emerged in tasks involving module transitions and evaluation completion. Qualitative findings revealed positive perceptions of platform clarity, intuitive design, and visual accessibility, particularly regarding color schemes suitable for individuals with chronic pain. Participants valued the possibility of therapist contact and perceived the intervention as an innovative and useful support tool. User feedback informed targeted refinements, including the addition of preliminary navigation guidance and the option to download relaxation narratives.\n                      <jats:bold>Conclusions</jats:bold>\n                      : Findings support the usability and acceptability of the\n                      <jats:italic toggle="yes">Iterapi</jats:italic>\n                      platform for delivering the MobACT intervention program. User-informed refinements were implemented but were not retested in this study; the findings support further feasibility evaluation of the refined platform before definitive effectiveness testing.\n                    </jats:p>\n                  </jats:sec>',
+      };
+
+      const mapping = await mapDoiToDivaOutput(crossRefWork);
+      const mappedAbstract = mapping?.output?.abstract as
+        Array<{ value: string; _lang: string }> | undefined;
+      expect(mappedAbstract).toStrictEqual([
+        {
+          _lang: '',
+          value: [
+            'Background',
+            'Internet-based interventions have demonstrated promising effects in the management of chronic pain, offering scalable access to evidence-based treatments. However, their effectiveness is closely linked to usability, acceptability, and user engagement. MobACT is a guided internet-based Acceptance and Commitment Therapy (ACT) intervention originally developed in Sweden, later translated and adapted for the Italian population. Before clinical evaluation, usability testing is essential to ensure accessibility and functional optimization.',
+            'Objective',
+            'This study aimed to evaluate the usability of the Italian version of MobACT by examining user interaction with the platform, perceived ease of use, navigational performance, and overall perceived usefulness of the intervention.',
+            'Methods',
+            'A formative, cross-sectional mixed-methods usability evaluation was conducted with 10 adults living with chronic pain. The assessment combined task analysis, the System Usability Scale (SUS), and semi-structured qualitative interviews.',
+            'Results',
+            'Overall usability was high, with a mean SUS score of 87.25 (SD = 7.93), indicating excellent perceived usability. Task analysis showed that most navigation tasks were completed successfully, with limited errors and minimal help requests. Difficulty emerged in tasks involving module transitions and evaluation completion. Qualitative findings revealed positive perceptions of platform clarity, intuitive design, and visual accessibility, particularly regarding color schemes suitable for individuals with chronic pain. Participants valued the possibility of therapist contact and perceived the intervention as an innovative and useful support tool. User feedback informed targeted refinements, including the addition of preliminary navigation guidance and the option to download relaxation narratives.',
+            'Conclusions',
+            'Findings support the usability and acceptability of the Iterapi platform for delivering the MobACT intervention program. User-informed refinements were implemented but were not retested in this study; the findings support further feasibility evaluation of the refined platform before definitive effectiveness testing.',
           ].join('\n\n'),
         },
       ]);
@@ -931,6 +983,32 @@ describe('mapDoiToDivaOutput', async () => {
         { value: 'Licensed abstract.', _lang: '' },
       ]);
     });
+    it('maps abstract when the CC license starts yesterday', async () => {
+      const today = new Date();
+      const mapping = await mapDoiToDivaOutput({
+        license: [
+          {
+            start: {
+              'date-parts': [
+                [
+                  today.getFullYear(),
+                  today.getMonth() + 1,
+                  today.getDate() - 1,
+                ],
+              ],
+            },
+            'content-version': 'vor',
+            'delay-in-days': 0,
+            URL: 'https://creativecommons.org/licenses/by-nc-nd/4.0/',
+          },
+        ],
+        abstract: '<jats:p>Licensed abstract.</jats:p>',
+      });
+
+      expect(mapping?.output?.abstract).toEqual([
+        { value: 'Licensed abstract.', _lang: '' },
+      ]);
+    }); 
     it('skips abstracts when the CC license starts tomorrow', async () => {
       const tomorrow = new Date();
       tomorrow.setDate(tomorrow.getDate() + 1);
@@ -955,6 +1033,6 @@ describe('mapDoiToDivaOutput', async () => {
       });
 
       expect(mapping).toStrictEqual({ output: {} });
-    });
+    }); */
   });
 });

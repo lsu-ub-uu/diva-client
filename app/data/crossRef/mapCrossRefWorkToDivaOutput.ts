@@ -1,3 +1,13 @@
+import type {
+  DateIssuedGroup,
+  DateOtherPublicationStatusGroup,
+  LanguageGroup,
+  NameOrganisationPublisherGroup,
+  OriginInfoDateIssuedStartEndGroup,
+  RelatedItemJournalGroup,
+  TitleInfoAlternativeLangGroup,
+  TitleInfoLangGroup,
+} from '@/generatedTypes/divaTypes';
 import { mapISO639_1_to_ISO639_2b } from '@/utils/mapLanguageCode';
 import type {
   CrossrefContributor,
@@ -47,15 +57,15 @@ const mapCrossrefEntry = (
       return mapTitle(value as CrossrefWork['title']);
     case 'original-title':
     case 'short-title':
-      return mapAlternativeTitles(
+      return mapOriginalTitleOrShortTitle(
         value as CrossrefWork['original-title'] | CrossrefWork['short-title'],
       );
     case 'subtitle':
       return mapSubtitle(value as CrossrefWork['subtitle']);
     case 'container-title':
       return mapContainerTitle(value as CrossrefWork['container-title']);
-    case 'abstract':
-      return mapAbstract(value as CrossrefWork['abstract'], work.license);
+    // case 'abstract':
+    //   return mapAbstract(value as CrossrefWork['abstract'], work.license);
     case 'publisher':
       return mapPublisher(value as CrossrefWork['publisher']);
     case 'language':
@@ -96,26 +106,34 @@ const mapCrossrefEntry = (
   }
 };
 
-const mapTitle = (
-  value: CrossrefWork['title'],
-): Record<string, unknown> | undefined => {
+const mapTitle = (value: CrossrefWork['title']) => {
   if (!Array.isArray(value) || value.length === 0) return undefined;
 
   const [mainTitle, ...alternativeTitles] = value;
   return {
-    titleInfo: {
-      title: {
-        ...(alternativeTitles.length > 0 && { _lang: '' }),
-        value: mapMathMlTitle(mainTitle),
-      },
-    },
+    titleInfo: mapMainTitle(mainTitle),
     ...(alternativeTitles.length > 0 && {
-      titleInfo_type_alternative: alternativeTitles.map((alternativeTitle) => ({
-        _lang: '',
-        _type: 'alternative',
-        title: { value: alternativeTitle },
-      })),
+      titleInfo_type_alternative: alternativeTitles.map(mapAlternativeTitle),
     }),
+  };
+};
+
+const mapMainTitle = (
+  mainTitle: string,
+): Partial<TitleInfoLangGroup> | undefined => {
+  return {
+    title: {
+      value: mapMathMlTitle(mainTitle),
+    },
+  };
+};
+
+const mapAlternativeTitle = (
+  alternativeTitle: string,
+): Partial<TitleInfoAlternativeLangGroup> => {
+  return {
+    _type: 'alternative',
+    title: { value: alternativeTitle },
   };
 };
 
@@ -132,14 +150,14 @@ const mapMathMl = (content: string): string => {
   );
 
   return containsMathMl
-    ? mappedContent.replace(/\s+/g, ' ').replace(/\s+([,.;:])/g, '$1').trim()
+    ? mappedContent
+        .replace(/\s+/g, ' ')
+        .replace(/\s+([,.;:])/g, '$1')
+        .trim()
     : content;
 };
 
-const mapMathMlExpression = (
-  expression: string,
-  prefix: string,
-): string => {
+const mapMathMlExpression = (expression: string, prefix: string): string => {
   const escapedPrefix = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const namespace = `${escapedPrefix}:`;
   const unicodeSuperscripts: Record<string, string> = {
@@ -169,26 +187,33 @@ const mapMathMlExpression = (
   const stripMathTags = (value: string): string =>
     value.replace(new RegExp(`<\\/?${namespace}[^>]+>`, 'g'), '');
 
-  let mappedExpression = expression.replace(/>\s+</g, '><').replace(
-    new RegExp(
-      `<${namespace}mmultiscripts\\b[^>]*>\\s*<${namespace}mi\\b[^>]*>([\\s\\S]*?)<\\/${namespace}mi>\\s*<${namespace}mprescripts\\s*\\/>\\s*<${namespace}none\\s*\\/>\\s*<${namespace}(?:mrow|mn)\\b[^>]*>([\\s\\S]*?)<\\/${namespace}(?:mrow|mn)>\\s*<\\/${namespace}mmultiscripts>`,
-      'g',
-    ),
-    (_scripts, element: string, isotope: string) => {
-      const superscript = mapSuperscript(
-        stripMathTags(isotope).replace(/\s+/g, ''),
-      );
-      return `${superscript}${element}`;
-    },
-  );
+  let mappedExpression = expression
+    .replace(/>\s+</g, '><')
+    .replace(
+      new RegExp(
+        `<${namespace}mmultiscripts\\b[^>]*>\\s*<${namespace}mi\\b[^>]*>([\\s\\S]*?)<\\/${namespace}mi>\\s*<${namespace}mprescripts\\s*\\/>\\s*<${namespace}none\\s*\\/>\\s*<${namespace}(?:mrow|mn)\\b[^>]*>([\\s\\S]*?)<\\/${namespace}(?:mrow|mn)>\\s*<\\/${namespace}mmultiscripts>`,
+        'g',
+      ),
+      (_scripts, element: string, isotope: string) => {
+        const superscript = mapSuperscript(
+          stripMathTags(isotope).replace(/\s+/g, ''),
+        );
+        return `${superscript}${element}`;
+      },
+    );
 
   mappedExpression = mappedExpression.replace(
     new RegExp(
       `<${namespace}msup\\b[^>]*>\\s*<${namespace}(mn|mi)\\b[^>]*>([\\s\\S]*?)<\\/${namespace}\\1>\\s*<${namespace}(mn|mi|mo)\\b[^>]*>([\\s\\S]*?)<\\/${namespace}\\3>\\s*<\\/${namespace}msup>`,
       'g',
     ),
-    (_sup, _baseTag: string, base: string, _supTag: string, superscript: string) =>
-      `${stripMathTags(base)}${mapSuperscript(stripMathTags(superscript))}`,
+    (
+      _sup,
+      _baseTag: string,
+      base: string,
+      _supTag: string,
+      superscript: string,
+    ) => `${stripMathTags(base)}${mapSuperscript(stripMathTags(superscript))}`,
   );
 
   mappedExpression = mappedExpression.replace(
@@ -196,7 +221,13 @@ const mapMathMlExpression = (
       `<${namespace}msub\\b[^>]*>\\s*<${namespace}(mn|mi)\\b[^>]*>([\\s\\S]*?)<\\/${namespace}\\1>\\s*<${namespace}(mrow|mn|mi)\\b[^>]*>([\\s\\S]*?)<\\/${namespace}\\3>\\s*<\\/${namespace}msub>`,
       'g',
     ),
-    (_sub, _baseTag: string, base: string, _subTag: string, subscript: string) => {
+    (
+      _sub,
+      _baseTag: string,
+      base: string,
+      _subTag: string,
+      subscript: string,
+    ) => {
       const unicodeSubscripts: Record<string, string> = {
         '0': '₀',
         '1': '₁',
@@ -213,7 +244,9 @@ const mapMathMlExpression = (
         '−': '₋',
         '=': '₌',
       };
-      const mappedSubscript = Array.from(stripMathTags(subscript).replace(/\s+/g, ''))
+      const mappedSubscript = Array.from(
+        stripMathTags(subscript).replace(/\s+/g, ''),
+      )
         .map((character) => unicodeSubscripts[character] ?? character)
         .join('');
       return `${stripMathTags(base)}${mappedSubscript}`;
@@ -223,17 +256,13 @@ const mapMathMlExpression = (
   return stripMathTags(mappedExpression);
 };
 
-const mapAlternativeTitles = (
+const mapOriginalTitleOrShortTitle = (
   value: CrossrefWork['original-title'] | CrossrefWork['short-title'],
-): Record<string, unknown> | undefined => {
+) => {
   if (!Array.isArray(value) || value.length === 0) return undefined;
 
   return {
-    titleInfo_type_alternative: value.map((title) => ({
-      _lang: '',
-      _type: 'alternative',
-      title: { value: title },
-    })),
+    titleInfo_type_alternative: value.map(mapAlternativeTitle),
   };
 };
 
@@ -244,124 +273,129 @@ const mapSubtitle = (
 
   const [mainSubtitle, ...alternativeSubtitles] = value;
   return {
-    titleInfo: {
-      subtitle: {
-        ...(alternativeSubtitles.length > 0 && { _lang: '' }),
-        value: mainSubtitle,
-      },
-    },
+    titleInfo: mapMainSubtitle(mainSubtitle),
     ...(alternativeSubtitles.length > 0 && {
       titleInfo_type_alternative: alternativeSubtitles.map(
-        (alternativeSubtitle) => ({
-          _lang: '',
-          _type: 'alternative',
-          subtitle: { value: alternativeSubtitle },
-        }),
+        mapAlternativeSubtitle,
       ),
     }),
   };
 };
 
-const mapContainerTitle = (
-  value: CrossrefWork['container-title'],
-): Record<string, unknown> | undefined => {
-  if (!Array.isArray(value) || value.length === 0) return undefined;
-  const [containerTitle] = value;
-  if (typeof containerTitle !== 'string') return undefined;
-
+const mapMainSubtitle = (mainSubtitle: string): Partial<TitleInfoLangGroup> => {
   return {
-    relatedItem_type_journal: {
-      titleInfo: { title: { value: containerTitle } },
+    subtitle: {
+      value: mainSubtitle,
     },
   };
 };
 
-const mapAbstract = (
-  value: CrossrefWork['abstract'],
-  licenses: CrossrefWork['license'],
-): Record<string, unknown> | undefined => {
-  if (
-    !licenses?.some(
-      ({ URL, start }) =>
-        /^https?:\/\/creativecommons\.org\/licenses\//.test(URL) &&
-        isLicenseStartDateTodayOrEarlier(start),
-    )
-  ) {
-    return undefined;
-  }
-  if (typeof value !== 'string') return undefined;
-  const paragraphs = mapJatsAbstract(value);
-  return paragraphs.length > 0 ? { abstract: paragraphs } : undefined;
+const mapAlternativeSubtitle = (
+  alternativeSubtitle: string,
+): Partial<TitleInfoAlternativeLangGroup> => {
+  return {
+    _type: 'alternative',
+    subtitle: { value: alternativeSubtitle },
+  };
 };
 
-const isLicenseStartDateTodayOrEarlier = (
-  start: CrossrefPartialDate,
-): boolean => {
-  const [year, month = 1, day = 1] = start['date-parts'][0] ?? [];
-  if (
-    year === undefined ||
-    !Number.isInteger(year) ||
-    !Number.isInteger(month) ||
-    !Number.isInteger(day) ||
-    year < 1 ||
-    month < 1 ||
-    month > 12 ||
-    day < 1
-  ) {
-    return false;
-  }
+const mapContainerTitle = (value: CrossrefWork['container-title']) => {
+  if (!Array.isArray(value) || value.length === 0) return undefined;
+  const [containerTitle] = value;
+  if (typeof containerTitle !== 'string') return undefined;
 
-  const startDate = new Date(year, month - 1, day);
-  if (
-    startDate.getFullYear() !== year ||
-    startDate.getMonth() !== month - 1 ||
-    startDate.getDate() !== day
-  ) {
-    return false;
-  }
-
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return startDate <= today;
+  const journal: Partial<RelatedItemJournalGroup> = {
+    titleInfo: { title: { value: containerTitle } },
+  };
+  return {
+    relatedItem_type_journal: journal,
+  };
 };
 
-const mapPublisher = (
-  value: CrossrefWork['publisher'],
-): Record<string, unknown> | undefined =>
+// const mapAbstract = (
+//   value: CrossrefWork['abstract'],
+//   licenses: CrossrefWork['license'],
+// ): Record<string, unknown> | undefined => {
+//   if (
+//     !licenses?.some(
+//       ({ URL, start }) =>
+//         /^https?:\/\/creativecommons\.org\/licenses\//.test(URL) &&
+//         isLicenseStartDateTodayOrEarlier(start),
+//     )
+//   ) {
+//     return undefined;
+//   }
+//   if (typeof value !== 'string') return undefined;
+//   const paragraphs = mapJatsAbstract(value);
+//   return paragraphs.length > 0 ? { abstract: paragraphs } : undefined;
+// };
+
+// const isLicenseStartDateTodayOrEarlier = (
+//   start: CrossrefPartialDate,
+// ): boolean => {
+//   const [year, month = 1, day = 1] = start['date-parts'][0] ?? [];
+//   if (
+//     year === undefined ||
+//     !Number.isInteger(year) ||
+//     !Number.isInteger(month) ||
+//     !Number.isInteger(day) ||
+//     year < 1 ||
+//     month < 1 ||
+//     month > 12 ||
+//     day < 1
+//   ) {
+//     return false;
+//   }
+
+//   const startDate = new Date(year, month - 1, day);
+//   if (
+//     startDate.getFullYear() !== year ||
+//     startDate.getMonth() !== month - 1 ||
+//     startDate.getDate() !== day
+//   ) {
+//     return false;
+//   }
+
+//   const today = new Date();
+//   today.setHours(0, 0, 0, 0);
+//   return startDate <= today;
+// };
+
+const mapPublisher = (value: CrossrefWork['publisher']) =>
   typeof value === 'string'
     ? {
-      name_otherType_publisher_type_corporate: [
-        { namePart_type_publisher: { value } },
-      ],
-    }
+        name_otherType_publisher_type_corporate: [
+          {
+            namePart_type_publisher: { value },
+          } as Partial<NameOrganisationPublisherGroup>,
+        ],
+      }
     : undefined;
 
-const mapLanguage = (
-  value: CrossrefWork['language'],
-): Record<string, unknown> | undefined =>
+const mapLanguage = (value: CrossrefWork['language']) =>
   typeof value === 'string'
     ? {
-      language: [
-        {
-          'languageTerm_authority_iso639-2b_type_code': {
-            value: mapISO639_1_to_ISO639_2b(value),
-            _type: 'code',
-            _authority: 'iso639-2b',
-          },
-        },
-      ],
-    }
+        language: [createLanguageGroup(value)],
+      }
     : undefined;
 
-const mapDoi = (
-  value: CrossrefWork['DOI'],
-): Record<string, unknown> | undefined =>
+const createLanguageGroup = (value: string): LanguageGroup => ({
+  'languageTerm_authority_iso639-2b_type_code': {
+    value: mapISO639_1_to_ISO639_2b(value),
+    _type: 'code',
+    _authority: 'iso639-2b',
+  },
+});
+
+const mapDoi = (value: CrossrefWork['DOI']) =>
   typeof value === 'string' ? { identifier_type_doi: { value } } : undefined;
 
 const mapDate = (
   key: 'issued' | 'posted' | 'accepted' | 'published-online',
   value: CrossrefPartialDate | undefined,
-): Record<string, unknown> | undefined => {
+):
+  | Record<string, DateIssuedGroup | DateOtherPublicationStatusGroup>
+  | undefined => {
   if (typeof value !== 'object' || value === null) return undefined;
 
   const dateField =
@@ -376,7 +410,7 @@ const mapDate = (
 
 const mapUpdates = (
   value: CrossrefWork['update-to'],
-): Record<string, unknown> | undefined => {
+): { originInfo: Partial<OriginInfoDateIssuedStartEndGroup> } | undefined => {
   if (typeof value !== 'object' || value === null) return undefined;
   const updates = Array.isArray(value) ? value : [value];
 
@@ -400,12 +434,12 @@ const mapUpdates = (
 
   return mappedDates.length > 0
     ? {
-      originInfo: mappedDates.reduce(
-        (mergedDates, mappedDate) =>
-          mergeMappedValues(mergedDates, mappedDate),
-        {},
-      ),
-    }
+        originInfo: mappedDates.reduce(
+          (mergedDates, mappedDate) =>
+            mergeMappedValues(mergedDates, mappedDate),
+          {},
+        ),
+      }
     : undefined;
 };
 
@@ -608,16 +642,38 @@ const mapCrossrefDate = (
   };
 };
 
-const mapJatsAbstract = (
-  abstract: string,
-): Array<{ value: string; _lang: string }> => {
-  const value = Array.from(
-    abstract.matchAll(/<jats:p\b[^>]*>([\s\S]*?)<\/jats:p>/g),
-    ([, paragraph]) => mapMathMl(paragraph).replace(/<[^>]*>/g, ''),
-  ).join('\n\n');
+// const mapJatsAbstract = (
+//   abstract: string,
+// ): Array<{ value: string; _lang: string }> => {
+//   const paragraphs: string[] = [];
+//   let sectionDepth = 0;
+//   for (const match of abstract.matchAll(
+//     /<\/?jats:sec\b[^>]*>|<jats:(title|p)\b[^>]*>([\s\S]*?)<\/jats:\1\s*>/g,
+//   )) {
+//     const [tag, type, content] = match;
+//     if (!type) {
+//       sectionDepth += tag.startsWith('</') ? -1 : 1;
+//       continue;
+//     }
+//     if (type === 'title' && sectionDepth === 0) continue;
 
-  return value.trim() ? [{ value, _lang: '' }] : [];
-};
+//     const parts =
+//       type === 'p'
+//         ? content.split(
+//             /[ \t]*\r?\n[ \t]*<jats:bold\b[^>]*>([\s\S]*?)<\/jats:bold>[ \t\r\n]*:[ \t\r\n]*/g,
+//           )
+//         : [content];
+//     for (const part of parts) {
+//       const text = mapMathMl(part)
+//         .replace(/<[^>]*>/g, '')
+//         .replace(/[ \t\r\n]+/g, ' ')
+//         .trim();
+//       if (text) paragraphs.push(text);
+//     }
+//   }
+//   const value = paragraphs.join('\n\n');
+//   return value ? [{ value, _lang: '' }] : [];
+// };
 
 const cleanOrcid = (orcid: string): string => {
   const prefix = 'https://orcid.org/';

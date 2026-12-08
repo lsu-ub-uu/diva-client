@@ -32,7 +32,7 @@ interface CreateRecordMenuProps {
   recordType?: string;
   validationTypes: Option[] | null;
   recordTypeTextId: string;
-  doiInputMetadata?: BFFMetadataTextVariable;
+  doiInputMetadata: BFFMetadataTextVariable;
 }
 
 export const CreateRecordMenu = ({
@@ -90,7 +90,7 @@ export const CreateRecordMenu = ({
               command='show-modal'
               commandfor='create-from-doi-dialog'
             >
-              <DoiIcon /> Skapa från DOI
+              <DoiIcon /> {t('divaClient_createFromDoiText')}
             </Button>
             <CreateFromDoiDialog doiInputMetadata={doiInputMetadata} />
           </>

@@ -14,6 +14,7 @@ import type { Route } from './+types/recordSearch';
 import { RecordSearchView } from './components/RecordSearchView';
 import css from './recordSearch.css?url';
 import { loadSearchView } from './utils/loadSearchView.server';
+import type { BFFMetadataTextVariable } from '@/cora/bffTypes.server';
 
 export const loader = async ({
   request,
@@ -30,7 +31,7 @@ export const loader = async ({
     const searchParams = url.searchParams;
     const doiInputMetadata = dependencies.metadataPool.get(
       'identifierDoiTextVar',
-    );
+    ) as BFFMetadataTextVariable;
     const validationTypes = getValidationTypes(params.recordType, dependencies);
 
     const defaultFilters: Record<string, string> = {
