@@ -73,7 +73,7 @@ export const CreateFromDoiDialog = ({
         ref={formRef}
       >
         <Fieldset
-          label={doiInputMetadata.textId}
+          label={t(doiInputMetadata.textId)}
           errorMessage={clientError ?? fieldError}
           info={{
             title: doiInputMetadata.textId,

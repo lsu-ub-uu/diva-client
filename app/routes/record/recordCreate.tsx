@@ -390,7 +390,7 @@ export default function CreateRecordRoute({
     <Alert severity='neutral' className='error-alert'>
       <AlertTitle>{t('divaClient_createFromDoiText')}</AlertTitle>
       <details>
-        <summary>{t('divaClient_doiDetailsSummary')}</summary>
+        <summary>{t('divaClient_doiDetailsSummaryText')}</summary>
         <ul>
           {doiValues.map(({ fieldName, value }, index) => (
             <li key={`${fieldName}-${index}`}>
