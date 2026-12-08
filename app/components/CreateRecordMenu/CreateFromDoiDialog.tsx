@@ -1,19 +1,20 @@
 import { Alert } from '@/components/Alert/Alert';
 import { Fieldset } from '@/components/Input/Fieldset';
 import { Input } from '@/components/Input/Input';
-import type { loader } from '@/routes/resourceRoutes/validateDoiRoute';
 import type { BFFMetadataTextVariable } from '@/cora/bffTypes.server';
+import type { loader } from '@/routes/resourceRoutes/validateDoiRoute';
 
+import { DoiIcon } from '@/icons/icons';
+import { LinkIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { href, Link, useFetcher } from 'react-router';
-import { Dialog } from '../Dialog/Dialog';
-import { DialogTitle } from '../Dialog/DialogTitle';
-import styles from './CreateFromDoiDialog.module.css';
 import { Button } from '../Button/Button';
+import { Dialog } from '../Dialog/Dialog';
 import { DialogActions } from '../Dialog/DialogActions';
-import { DoiIcon } from '@/icons/icons';
+import { DialogTitle } from '../Dialog/DialogTitle';
 import { CircularLoader } from '../Loader/CircularLoader';
+import styles from './CreateFromDoiDialog.module.css';
 
 interface CreateFromDoiDialogProps {
   doiInputMetadata: BFFMetadataTextVariable;
@@ -97,15 +98,16 @@ export const CreateFromDoiDialog = ({
           />
         </Fieldset>
         {result?.status === 'duplicate' && result.duplicateId && (
-          <Link
-            to={href('/:recordType/:recordId', {
-              recordType: 'diva-output',
-              recordId: encodeURIComponent(result.duplicateId),
-            })}
-            className={styles.link}
-          >
-            {t('divaClient_viewExistingRecordText')} ({result.duplicateId})
-          </Link>
+          <Alert severity='info' className={styles.alert} icon={<LinkIcon />}>
+            <Link
+              to={href('/:recordType/:recordId', {
+                recordType: 'diva-output',
+                recordId: encodeURIComponent(result.duplicateId),
+              })}
+            >
+              {t('divaClient_viewExistingRecordText')} ({result.duplicateId})
+            </Link>
+          </Alert>
         )}
         {serviceError && (
           <div role='alert' className={styles.alert}>
