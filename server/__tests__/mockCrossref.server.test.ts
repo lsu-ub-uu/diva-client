@@ -11,22 +11,21 @@ import {
   it,
   vi,
 } from 'vitest';
-import { devCrossref } from '../devCrossref';
+import { mockCrossref } from '../mockCrossref';
 import { getMetadataFromDoi } from '@/data/crossRef/getMetadataFromCrossRef.server';
 import { NotFoundError } from '@/errorHandling/NotFoundError';
 import { TooManyRequestsError } from '@/errorHandling/TooManyRequestsError';
 
 describe('development CrossRef endpoint', () => {
   const app = express();
-  app.get('/devCrossref/works/*doi', devCrossref);
+  app.get('/mockCrossref/works/*doi', mockCrossref);
   const server = createServer(app);
   let apiUrl: string;
-
   beforeAll(async () => {
     server.listen(0, '127.0.0.1');
     await once(server, 'listening');
     const { port } = server.address() as AddressInfo;
-    apiUrl = `http://127.0.0.1:${port}/devCrossref`;
+    apiUrl = `http://127.0.0.1:${port}/mockCrossref`;
   });
 
   beforeEach(() => {
@@ -34,7 +33,7 @@ describe('development CrossRef endpoint', () => {
     vi.stubEnv('PORT', new URL(apiUrl).port);
     vi.stubEnv(
       'CROSSREF_API_URL',
-      `${new URL(apiUrl).origin}/unexpected-crossref`,
+      `${new URL(apiUrl).origin}/mockCrossref`,
     );
     vi.stubEnv('CROSSREF_MAILTO', 'test@example.com');
   });

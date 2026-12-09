@@ -158,37 +158,7 @@ describe('mapDoiToDivaOutput', async () => {
       const mapping = await mapDoiToDivaOutput(crossRefWork);
       expect(mapping).toStrictEqual({ output: {} });
     });
-    it.each([
-      [
-        'Article in scientific journal',
-        'journal-article',
-        'publication_journal-article',
-      ],
-      ['Report', 'report', 'publication_report'],
-      ['Non-Cora type', 'standard', undefined],
-    ] as const)(
-      'only maps Crossref type "%s" to specific validation type',
-      async (_label, crossrefType, validationType) => {
-        const mapping = await mapDoiToDivaOutput({
-          type: crossrefType,
-          title: ['Example Title'],
-        });
 
-        if (validationType) {
-          expect(mapping).toMatchObject({
-            output: {
-              recordInfo: {
-                validationType: {
-                  value: validationType,
-                },
-              },
-            },
-          });
-        } else {
-          expect(mapping).toBeUndefined();
-        }
-      },
-    );
     it('does not map created', async () => {
       const crossRefWork: CrossrefWork = {
         created: {

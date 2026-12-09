@@ -25,7 +25,9 @@ describe('mapISO639_1_to_ISO639_2b', () => {
     expect(mapISO639_1_to_ISO639_2b('fr')).toBe('fre');
   });
 
-  it('returns the input code when no corresponding ISO 639-2b code is found', () => {
-    expect(mapISO639_1_to_ISO639_2b('und')).toBe('und');
+  it('throws an error when no corresponding ISO 639-2b code is found', () => {
+    expect(() => mapISO639_1_to_ISO639_2b('unknown')).toThrow(
+      `Unable to map ISO 639-1 code "unknown" to ISO 639-2b`,
+    );
   });
 });
