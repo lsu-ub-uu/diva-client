@@ -2,7 +2,15 @@ import express from 'express';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { devCrossref } from '../devCrossref';
 import { getMetadataFromDoi } from '@/data/crossRef/getMetadataFromCrossRef.server';
 import { NotFoundError } from '@/errorHandling/NotFoundError';
@@ -24,7 +32,10 @@ describe('development CrossRef endpoint', () => {
   beforeEach(() => {
     vi.stubEnv('MODE', 'development');
     vi.stubEnv('PORT', new URL(apiUrl).port);
-    vi.stubEnv('CROSSREF_API_URL', `${new URL(apiUrl).origin}/unexpected-crossref`);
+    vi.stubEnv(
+      'CROSSREF_API_URL',
+      `${new URL(apiUrl).origin}/unexpected-crossref`,
+    );
     vi.stubEnv('CROSSREF_MAILTO', 'test@example.com');
   });
 
@@ -59,6 +70,69 @@ describe('development CrossRef endpoint', () => {
       DOI: '10.1000/success',
       title: ['Example Title'],
     });
+  });
+
+  it('includes all mapping test data keys except abstract', async () => {
+    const response = await fetch(`${apiUrl}/works/10.1000/success`);
+    const { message } = await response.json();
+
+    expect(Object.keys(message)).toEqual(
+      expect.arrayContaining([
+        'publisher',
+        'language',
+        'title',
+        'original-title',
+        'short-title',
+        'reference',
+        'reference-count',
+        'references-count',
+        'is-referenced-by-count',
+        'prefix',
+        'DOI',
+        'URL',
+        'member',
+        'type',
+        'created',
+        'deposited',
+        'indexed',
+        'issued',
+        'posted',
+        'accepted',
+        'update-to',
+        'subtitle',
+        'container-title',
+        'short-container-title',
+        'group-title',
+        'issue',
+        'volume',
+        'page',
+        'article-number',
+        'published-print',
+        'published-online',
+        'subject',
+        'ISSN',
+        'issn-type',
+        'ISBN',
+        'author',
+        'license',
+      ]),
+    );
+    expect(message).not.toHaveProperty('abstract');
+    expect(message.author).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          given: 'Jane',
+          family: 'Doe',
+          ORCID: 'https://orcid.org/0000-0000-0000-0000',
+          'authenticated-orcid': false,
+          affiliation: [
+            { name: 'University of Test, Sweden' },
+            { name: 'University of Test2, Uppsala, Sweden' },
+          ],
+          role: [{ vocabulary: 'crossref', role: 'author' }],
+        }),
+      ]),
+    );
   });
 
   it.each([
