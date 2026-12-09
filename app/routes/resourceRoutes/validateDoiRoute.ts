@@ -8,7 +8,9 @@ import { href, redirect } from 'react-router';
 import { validateDoi } from './utils/validateDoi.server';
 
 export const loader = async ({ context, request }: Route.LoaderArgs) => {
-  const doi = new URL(request.url).searchParams.get('doi');
+  const searchParams = new URL(request.url).searchParams;
+  const doi = searchParams.get('doi');
+  const validationType = searchParams.get('validationType');
 
   const dependencies = await getDependencies();
   const { auth } = context.get(sessionContext);
@@ -22,7 +24,11 @@ export const loader = async ({ context, request }: Route.LoaderArgs) => {
     return redirect(
       href('/:recordType/create', {
         recordType: 'diva-output',
-      }) + `?${new URLSearchParams({ doiToCopyFrom: doi })}`,
+      }) +
+        `?${new URLSearchParams({
+          doiToCopyFrom: doi,
+          validationType: validationType ?? '',
+        })}`,
     );
   }
   return validationResult;

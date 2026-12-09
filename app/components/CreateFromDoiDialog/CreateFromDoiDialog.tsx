@@ -18,6 +18,7 @@ import styles from './CreateFromDoiDialog.module.css';
 
 interface CreateFromDoiDialogProps {
   doiInputMetadata: BFFMetadataTextVariable;
+  validationTypeId: string;
 }
 
 const getClientError = (input: HTMLInputElement) => {
@@ -29,6 +30,7 @@ const getClientError = (input: HTMLInputElement) => {
 
 export const CreateFromDoiDialog = ({
   doiInputMetadata,
+  validationTypeId,
 }: CreateFromDoiDialogProps) => {
   const ref = useRef<HTMLDialogElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -97,6 +99,8 @@ export const CreateFromDoiDialog = ({
             }}
           />
         </Fieldset>
+        <input type='hidden' name='validationType' value={validationTypeId} />
+
         {result?.status === 'duplicate' && result.duplicateId && (
           <Alert severity='info' className={styles.alert} icon={<LinkIcon />}>
             <Link

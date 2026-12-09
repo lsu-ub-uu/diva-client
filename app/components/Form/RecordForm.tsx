@@ -67,7 +67,8 @@ export const RecordForm = ({
     subscribe,
     formState: { dirtyFields },
   } = methods;
-
+  console.log('dirty in recordForm', Object.keys(dirtyFields).length > 0);
+  const isDirty = Object.keys(dirtyFields).length > 0;
   const formRef = useRef<HTMLFormElement>(null);
 
   const submitGuard = useRef(false);
@@ -113,7 +114,7 @@ export const RecordForm = ({
 
   return (
     <>
-      <FormNavigationBlocker isDirty={Object.keys(dirtyFields).length > 0} />
+      <FormNavigationBlocker isDirty={isDirty} />
 
       <Form
         ref={formRef}

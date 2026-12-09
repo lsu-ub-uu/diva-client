@@ -17,29 +17,22 @@
  */
 
 import type { Option } from '@/components';
-import { CreateIcon, DoiIcon } from '@/icons/icons';
+import { CreateIcon } from '@/icons/icons';
 import { ActionBar } from '@/routes/record/ActionBar/ActionBar';
 import { ActionBarButton } from '@/routes/record/ActionBar/ActionBarButton';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { Button } from '../Button/Button';
 import { Menu, useMenu } from '../Menu/Menu';
 import { MenuItem } from '../Menu/MenuItem';
-import { CreateFromDoiDialog } from './CreateFromDoiDialog';
-import type { BFFMetadataTextVariable } from '@/cora/bffTypes.server';
 
 interface CreateRecordMenuProps {
-  recordType?: string;
   validationTypes: Option[] | null;
   recordTypeTextId: string;
-  doiInputMetadata: BFFMetadataTextVariable;
 }
 
 export const CreateRecordMenu = ({
-  recordType,
   validationTypes,
   recordTypeTextId,
-  doiInputMetadata,
 }: CreateRecordMenuProps) => {
   const { t } = useTranslation();
   const { menuProps, triggerProps } = useMenu();
@@ -80,23 +73,7 @@ export const CreateRecordMenu = ({
 
   return (
     <>
-      <ActionBar>
-        {recordType === 'diva-output' && (
-          <>
-            <Button
-              variant='tertiary'
-              type='button'
-              size='small'
-              command='show-modal'
-              commandfor='create-from-doi-dialog'
-            >
-              <DoiIcon /> {t('divaClient_createFromDoiText')}
-            </Button>
-            <CreateFromDoiDialog doiInputMetadata={doiInputMetadata} />
-          </>
-        )}
-        {createAction}
-      </ActionBar>
+      <ActionBar>{createAction}</ActionBar>
     </>
   );
 };

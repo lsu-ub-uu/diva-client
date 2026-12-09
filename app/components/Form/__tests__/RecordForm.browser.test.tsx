@@ -1,13 +1,109 @@
 import { createAlternativePresentationFormDef } from '@/__mocks__/data/form/alternativePresentation';
+import { formDefWithTextVar } from '@/__mocks__/data/form/textVar';
+import { RecordForm } from '@/components/Form/RecordForm';
+import { createDefaultValuesFromFormSchema } from '@/components/FormGenerator/defaultValues/defaultValues';
 import type {
   FormComponentCollVar,
   RecordFormSchema,
 } from '@/components/FormGenerator/types';
 import { describe, expect, it } from 'vitest';
+import { createMemoryRouter, Link, RouterProvider } from 'react-router';
 import { render } from 'vitest-browser-react';
 import { RecordFormWithRoutesStub } from './RecordFormTestHelper';
 
 describe('RecordForm', () => {
+  const renderNavigationForm = () =>
+    render(
+      <RouterProvider
+        router={createMemoryRouter([
+          {
+            path: '/',
+            element: (
+              <>
+                <Link to='/other'>Leave form</Link>
+                <RecordForm
+                  formSchema={formDefWithTextVar}
+                  defaultValues={createDefaultValuesFromFormSchema(
+                    formDefWithTextVar,
+                    {
+                      someRootNameInData: {
+                        someNameInData: { value: 'a' },
+                        someNumberVariableNameInData: { value: '5' },
+                      },
+                    },
+                  )}
+                />
+              </>
+            ),
+          },
+          {
+            path: '/other',
+            element: <h1>Other page</h1>,
+          },
+        ])}
+      />,
+    );
+
+  it('blocks navigation after editing and allows cancelling or leaving', async () => {
+    const screen = await renderNavigationForm();
+    await screen.getByRole('textbox', { name: 'someLabelTextId' }).fill('b');
+    await screen.getByRole('link', { name: 'Leave form' }).click();
+
+    const dialog = screen.getByRole('dialog', { includeHidden: true });
+    await expect.element(dialog).toBeVisible();
+    await expect
+      .element(screen.getByRole('heading', { name: 'Other page' }))
+      .not.toBeInTheDocument();
+
+    await screen
+      .getByRole('button', {
+        name: 'divaClient_unsavedChangesCancelButtonText',
+      })
+      .click();
+    await expect.element(dialog).not.toBeVisible();
+    await expect
+      .element(screen.getByRole('textbox', { name: 'someLabelTextId' }))
+      .toHaveValue('b');
+
+    await screen.getByRole('link', { name: 'Leave form' }).click();
+    await expect.element(dialog).toBeVisible();
+    await screen
+      .getByRole('button', {
+        name: 'divaClient_unsavedChangesConfirmButtonText',
+      })
+      .click();
+    await expect
+      .element(screen.getByRole('heading', { name: 'Other page' }))
+      .toBeVisible();
+  });
+
+  it('allows navigation after restoring the original field value', async () => {
+    const screen = await renderNavigationForm();
+    const input = screen.getByRole('textbox', { name: 'someLabelTextId' });
+    await input.fill('b');
+    await screen.getByRole('link', { name: 'Leave form' }).click();
+    await expect.element(screen.getByRole('dialog')).toBeVisible();
+    await screen
+      .getByRole('button', {
+        name: 'divaClient_unsavedChangesCancelButtonText',
+      })
+      .click();
+
+    await input.fill('a');
+    await screen.getByRole('link', { name: 'Leave form' }).click();
+    await expect
+      .element(screen.getByRole('heading', { name: 'Other page' }))
+      .toBeVisible();
+  });
+
+  it('allows navigation without editing the form', async () => {
+    const screen = await renderNavigationForm();
+    await screen.getByRole('link', { name: 'Leave form' }).click();
+    await expect
+      .element(screen.getByRole('heading', { name: 'Other page' }))
+      .toBeVisible();
+  });
+
   it('expands accordion when validation error ', async () => {
     const screen = await render(
       <RecordFormWithRoutesStub

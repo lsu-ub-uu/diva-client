@@ -18,23 +18,35 @@
 
 import { createUser } from '@/auth/createUser';
 import { sessionContext } from '@/auth/sessionMiddleware.server';
-import { commitSession, getSessionFromCookie } from '@/auth/sessions.server';
+import {
+  commitSession,
+  getSessionFromCookie,
+  type Notification,
+} from '@/auth/sessions.server';
 import { Alert, AlertTitle } from '@/components/Alert/Alert';
+import { Button } from '@/components/Button/Button';
+import { CreateFromDoiDialog } from '@/components/CreateFromDoiDialog/CreateFromDoiDialog';
 import { RecordForm } from '@/components/Form/RecordForm';
 import {
   createDefaultValuesFromFormSchema,
   type RecordData,
 } from '@/components/FormGenerator/defaultValues/defaultValues';
 import { getNameInData } from '@/components/FormGenerator/formGeneratorUtils/formGeneratorUtils';
-import type { FormComponent } from '@/components/FormGenerator/types';
+import type {
+  FormComponent,
+  RecordFormSchema,
+} from '@/components/FormGenerator/types';
 import { generateYupSchemaFromFormSchema } from '@/components/FormGenerator/validation/yupSchema';
 import { Breadcrumbs } from '@/components/Layout/Breadcrumbs/Breadcrumbs';
 import { NavigationPanel } from '@/components/NavigationPanel/NavigationPanel';
 import { linksFromFormSchema } from '@/components/NavigationPanel/linksFromFormSchema';
 import { OutputPresentation } from '@/components/OutputPresentation/OutputPresentation';
 import { ValidationTypePicker } from '@/components/ValidationTypePicker/ValidationTypePicker';
+import type { BFFMetadataTextVariable } from '@/cora/bffTypes.server';
 import { transformToRaw } from '@/cora/transform/transformToRaw';
 import { createRecord } from '@/data/createRecord.server';
+import { getMetadataFromDoi } from '@/data/crossRef/getMetadataFromCrossRef.server';
+import { mapDoiToDivaOutput } from '@/data/crossRef/mapCrossRefWorkToDivaOutput';
 import { getFormDefinitionByValidationTypeId } from '@/data/getFormDefinitionByValidationTypeId.server';
 import { getRecordByRecordTypeAndRecordId } from '@/data/getRecordByRecordTypeAndRecordId.server';
 import { getValidationTypes } from '@/data/getValidationTypes.server';
@@ -42,13 +54,13 @@ import { ErrorPage, getIconByHTTPStatus } from '@/errorHandling/ErrorPage';
 import { UnhandledErrorPage } from '@/errorHandling/UnhandledErrorPage';
 import { createRouteErrorResponse } from '@/errorHandling/createRouteErrorResponse.server';
 import { getMetaTitleFromError } from '@/errorHandling/getMetaTitleFromError';
+import { DoiIcon } from '@/icons/DoiIcon';
 import { logError } from '@/logging/logger.server';
 import type { BFFDataRecordData } from '@/types/record';
 import { cleanFormData } from '@/utils/cleanFormData';
 import { createNotificationFromHttpError } from '@/utils/createNotificationFromHttpError';
 import { getMemberFromHostname } from '@/utils/getMemberFromHostname';
 import { assertDefined } from '@/utils/invariant';
-import { mapDoiToDivaOutput } from '@/data/crossRef/mapCrossRefWorkToDivaOutput';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { useDeferredValue, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -58,7 +70,7 @@ import { getDependencies } from 'server/dependencies/depencencies';
 import { i18nContext } from 'server/i18n';
 import type { Route } from '../record/+types/recordCreate';
 import css from './record.css?url';
-import { getMetadataFromDoi } from '@/data/crossRef/getMetadataFromCrossRef.server';
+import { ActionBar } from './ActionBar/ActionBar';
 
 export const loader = async ({
   request,
@@ -73,6 +85,9 @@ export const loader = async ({
     const member = getMemberFromHostname(request, dependencies);
     const user = auth && createUser(auth);
     const recordType = params.recordType;
+    const doiInputMetadata = dependencies.metadataPool.get(
+      'identifierDoiTextVar',
+    ) as BFFMetadataTextVariable;
 
     let validationTypeId = url.searchParams.get('validationType');
     const copyFromRecordId = url.searchParams.get('copyFrom');
@@ -146,6 +161,9 @@ export const loader = async ({
           title: title,
           breadcrumb: title,
           validationTypes,
+          doiInputMetadata,
+          doiToCopyFrom,
+          recordType,
           ...(doiValues && { doiValues }),
         };
       }
@@ -188,6 +206,9 @@ export const loader = async ({
       title,
       breadcrumb,
       validationTypes: null,
+      doiToCopyFrom,
+      doiInputMetadata,
+      recordType,
       ...(doiValues && { doiValues }),
     };
   } catch (error) {
@@ -225,53 +246,6 @@ export const getDoiFieldLabelKeys = (
 
   addFieldLabelKeys(formComponent);
   return fieldLabelKeys;
-};
-
-const extractDoiValues = (
-  value: unknown,
-  fieldLabelKeys: Record<string, string>,
-  fieldName = '',
-): Array<{ fieldName: string; value: string }> => {
-  if (Array.isArray(value)) {
-    return value.flatMap((item) =>
-      extractDoiValues(item, fieldLabelKeys, fieldName),
-    );
-  }
-  if (typeof value !== 'object' || value === null) return [];
-  if ('value' in value && typeof value.value === 'string') {
-    const displayLabel =
-      '_displayLabel' in value && typeof value._displayLabel === 'string'
-        ? ` (${value._displayLabel})`
-        : '';
-    return [
-      {
-        fieldName: `${getDoiFieldName(fieldName, fieldLabelKeys)}${displayLabel}`,
-        value: value.value,
-      },
-    ];
-  }
-  return Object.entries(value).flatMap(([key, nestedValue]) => {
-    if (key.startsWith('_')) return [];
-    if (typeof nestedValue === 'string') {
-      return [
-        { fieldName: getDoiFieldName(key, fieldLabelKeys), value: nestedValue },
-      ];
-    }
-    return extractDoiValues(nestedValue, fieldLabelKeys, key);
-  });
-};
-
-const getDoiFieldName = (
-  fieldName: string,
-  fieldLabelKeys: Record<string, string>,
-): string => {
-  return (
-    fieldLabelKeys[fieldName] ??
-    fieldName
-      .replace(/^(?:namePart_type_|identifier_type_|detail_type_)/, '')
-      .replaceAll('_', ' ')
-      .replace(/\b\w/g, (letter) => letter.toUpperCase())
-  );
 };
 
 export const action = async ({ context, request }: Route.ActionArgs) => {
@@ -374,51 +348,101 @@ export default function CreateRecordRoute({
     notification,
     defaultValues,
     validationTypes,
+    doiInputMetadata,
+    doiToCopyFrom,
+    recordType,
   } = loaderData;
-  const [previewData, setPreviewData] = useState<BFFDataRecordData | null>(
-    defaultValues as BFFDataRecordData,
-  );
-  const deferredPreviewData = useDeferredValue(previewData);
-  const doiFieldLabelKeys = formDefinition
-    ? getDoiFieldLabelKeys(formDefinition.form)
-    : {};
-  const doiValues =
-    'doiValues' in loaderData
-      ? extractDoiValues(loaderData.doiValues, doiFieldLabelKeys)
-      : [];
-  const doiAlert = doiValues.length > 0 && (
-    <Alert severity='neutral' className='error-alert'>
-      <AlertTitle>{t('divaClient_createFromDoiText')}</AlertTitle>
-      <details>
-        <summary>{t('divaClient_doiDetailsSummaryText')}</summary>
-        <ul>
-          {doiValues.map(({ fieldName, value }, index) => (
-            <li key={`${fieldName}-${index}`}>
-              <strong>{t(fieldName)}:</strong> {value}
-            </li>
-          ))}
-        </ul>
-      </details>
-    </Alert>
-  );
   if (!formDefinition) {
     return (
       <main>
-        {doiAlert}
         <h1>{t('divaClient_selectValidationTypeText')}</h1>
         <ValidationTypePicker validationTypes={validationTypes ?? []} />
       </main>
     );
   }
 
-  const handleFormChange = (data: BFFDataRecordData) => {
-    setPreviewData(data);
-  };
+  const formKey = formDefinition.validationTypeId + doiToCopyFrom;
+  const canImportFromDoi =
+    recordType === 'diva-output' &&
+    ['publication_journal-article', 'publication_report'].includes(
+      formDefinition.validationTypeId,
+    );
+
   return (
     <div className='grid main-content'>
       <div className='grid-col-12 top-bar'>
         <Breadcrumbs />
+        {canImportFromDoi && (
+          <ActionBar>
+            <Button
+              variant='tertiary'
+              type='button'
+              size='small'
+              command='show-modal'
+              commandfor='create-from-doi-dialog'
+            >
+              <DoiIcon /> {t('divaClient_createFromDoiText')}
+            </Button>
+            <CreateFromDoiDialog
+              doiInputMetadata={doiInputMetadata}
+              validationTypeId={formDefinition.validationTypeId}
+              key={formKey}
+            />
+          </ActionBar>
+        )}
       </div>
+      <RecordCreateForm
+        key={formKey}
+        formDefinition={formDefinition}
+        previewFormDefinition={previewFormDefinition}
+        notification={notification}
+        defaultValues={defaultValues}
+        doiToCopyFrom={doiToCopyFrom}
+      />
+    </div>
+  );
+}
+
+interface RecordCreateFormProps {
+  formDefinition: RecordFormSchema;
+  notification?: Notification;
+  defaultValues: BFFDataRecordData;
+  previewFormDefinition: RecordFormSchema;
+  doiToCopyFrom: string | null;
+}
+
+const RecordCreateForm = ({
+  formDefinition,
+  notification,
+  defaultValues,
+  previewFormDefinition,
+  doiToCopyFrom,
+}: RecordCreateFormProps) => {
+  const [previewData, setPreviewData] = useState<BFFDataRecordData | null>(
+    defaultValues as BFFDataRecordData,
+  );
+  const deferredPreviewData = useDeferredValue(previewData);
+
+  const doiAlert = doiToCopyFrom && (
+    <>
+      <Alert severity='info' className='info-alert'>
+        <AlertTitle>
+          Formuläret har förifyllts med metadata hämtat från CrossRef
+        </AlertTitle>
+        <p>DOI: {doiToCopyFrom}</p>
+        <p>
+          Kontrollera att importerad metadata är korrekt ifylld innan du sparar
+          posten.
+        </p>
+      </Alert>
+    </>
+  );
+
+  const handleFormChange = (data: BFFDataRecordData) => {
+    setPreviewData(data);
+  };
+  return (
+    <>
       <aside className='navigation-sidebar grid-col-2 grid-col-xl-3 grid-col-m-hidden'>
         <NavigationPanel
           links={
@@ -450,6 +474,6 @@ export default function CreateRecordRoute({
           </div>
         )}
       </aside>
-    </div>
+    </>
   );
-}
+};

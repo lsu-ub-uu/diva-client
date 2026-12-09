@@ -80,8 +80,8 @@ const mapCrossrefEntry = (
       return mapDate(key, value as CrossrefPartialDate | undefined);
     case 'update-to':
       return mapUpdates(value as CrossrefWork['update-to']);
-    case 'type':
-      return mapRecordType(value as CrossrefWork['type']);
+    // case 'type':
+    //   return mapRecordType(value as CrossrefWork['type']);
     case 'URL':
     case 'url':
       return mapUrl(value as CrossrefWork['URL']);
@@ -443,16 +443,6 @@ const mapUpdates = (
     : undefined;
 };
 
-const mapRecordType = (
-  value: CrossrefWork['type'],
-): Record<string, unknown> | null | undefined => {
-  if (typeof value !== 'string') return undefined;
-  const validationType = mapCrossrefTypeToValidationType(value);
-  return validationType
-    ? { recordInfo: { validationType: { value: validationType } } }
-    : null;
-};
-
 const mapUrl = (
   value: CrossrefWork['URL'],
 ): Record<string, unknown> | undefined =>
@@ -701,76 +691,3 @@ const mapCrossrefAffiliations = (
     return namePart ? [{ namePart: { value: namePart } }] : [];
   });
 };
-
-const mapCrossrefTypeToValidationType = (
-  crossrefType: string,
-): string | undefined => {
-  const validationTypes: Record<string, string> = {
-    'journal-article': 'publication_journal-article', //artikel i tidskrift
-    report: 'publication_report',
-  };
-
-  return validationTypes[crossrefType];
-};
-
-/* const fullMapCrossrefTypeToValidationTyp e = (
-  crossrefType: string,
-): string | undefined => {
-  const validationTypes: Record<string, string> = {
-    'journal-article': 'publication_journal-article',
-    '': 'intellectual-property_patent',
-    proceedings: 'conference_proceeding',
-    '': 'publication_licentiate-thesis-compilation',
-    '': 'publication_journal-issue',
-    '': 'publication_newspaper-article',
-    'proceedings-article': 'conference_paper',
-    '': 'publication_critical-edition',
-    report: 'publication_report',
-    'book-chapter': 'publication_book-chapter',
-    'book-part': 'publication_book-chapter',
-    '': 'publication_licentiate-thesis-monograph',
-    '': 'diva_dissertation',
-    '': 'artistic-work_original-creative-work',
-    '': 'publication_review-article',
-    'report-component': 'publication_report-chapter',
-    '': 'diva_degree-project',
-    '': 'publication_editorial-letter',
-    '': 'publication_encyclopedia-entry',
-    '': 'conference_poster',
-    'edited-book': 'publication_edited-book',
-    '': 'artistic-work_artistic-thesis',
-    '': 'publication_book-review',
-    '': 'conference_other',
-    '': 'publication_magazine-article',
-    '': 'publication_preprint',
-    book: 'publication_book',
-    monograph: 'publication_book',
-    '': 'diva_manuscript',
-    other: 'publication_other',
-    '': 'publication_working-paper',
-    '': 'publication_foreword-afterword',
-    dissertation: 'publication_doctoral-thesis-monograph',
-    '': 'publication_doctoral-thesis-compilation',
-    database: '',
-    standard: '',
-    dataset: '',
-    'book-section': '',
-    'peer-review': '',
-    'book-track': '',
-    'journal-volume': '',
-    'book-set': '',
-    'reference-entry': '',
-    journal: '',
-    component: '',
-    'proceedings-series': '',
-    'report-series': '',
-    'reference-book': '',
-    'posted-content': '',
-    'journal-issue': '',
-    grant: '',
-    'book-series': '',
-  };
-
-  return validationTypes[crossrefType];
-};
- */

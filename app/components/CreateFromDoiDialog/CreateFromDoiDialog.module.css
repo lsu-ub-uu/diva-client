@@ -1,6 +1,11 @@
 .dialog {
   min-width: 300px;
   max-width: 600px;
+
+  form {
+    display: grid;
+    gap: var(--gap-l);
+  }
 }
 
 .alert {

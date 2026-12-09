@@ -18,11 +18,7 @@ export const getMetadataFromDoi = async (
   const { mailto, apiUrl } = getEnvVars();
 
   try {
-    const requestUrl = new URL(
-      import.meta.env.MODE === 'development'
-        ? `http://localhost:${process.env.PORT || '5173'}/devCrossref/works/${doi}`
-        : `${apiUrl}/works/${doi}`,
-    );
+    const requestUrl = new URL(`${apiUrl}/works/${doi}`);
     requestUrl.searchParams.set('mailto', mailto);
 
     return await withCache(doi, async () => {

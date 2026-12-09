@@ -1,5 +1,5 @@
 import { ExternalLinkIcon, LeaveIcon } from '@/icons/icons';
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useBlocker, type BlockerFunction } from 'react-router';
 import { Button } from '../Button/Button';
@@ -15,9 +15,15 @@ export const FormNavigationBlocker = ({
   const { t } = useTranslation();
   const { showConfirmDialog, confirmDialogRef } = useConfirmDialog();
 
-  const shouldBlock: BlockerFunction = ({ currentLocation, nextLocation }) => {
-    return currentLocation.pathname !== nextLocation.pathname && isDirty;
-  };
+  console.log('in FormNavigationBlocker', { isDirty });
+
+  const shouldBlock = useCallback<BlockerFunction>(
+    ({ currentLocation, nextLocation }) => {
+      console.log('in shouldBlock', { isDirty, currentLocation, nextLocation });
+      return currentLocation.pathname !== nextLocation.pathname && isDirty;
+    },
+    [isDirty],
+  );
 
   const blocker = useBlocker(shouldBlock);
 

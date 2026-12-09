@@ -3621,7 +3621,7 @@ export type BinaryTypeCollection =
   'generic' | 'image' | 'sound' | 'video' | 'document' | 'text' | 'compressed';
 
 export type BinaryStatusCollection =
-  'created' | 'uploaded' | 'processing' | 'done' | 'failed';
+  'created' | 'uploaded' | 'reconvert' | 'processing' | 'done' | 'failed';
 
 export interface RecordInfoBinaryGroup {
   id: { value: string; __text?: { sv: string; en: string } };
@@ -3657,6 +3657,7 @@ export interface MasterGroup {
   width?: { value: string; __text?: { sv: string; en: string } };
   height?: { value: string; __text?: { sv: string; en: string } };
   resolution?: { value: string; __text?: { sv: string; en: string } };
+  noOfLayers?: { value: string; __text?: { sv: string; en: string } };
   checksum?: { value: string; __text?: { sv: string; en: string } };
   checksumType?: { value: 'SHA-512'; __text?: { sv: string; en: string } };
   __text?: { sv: string; en: string };
