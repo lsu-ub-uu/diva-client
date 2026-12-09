@@ -18,7 +18,6 @@
 
 import { createUser, type User } from '@/auth/createUser';
 import { sessionContext } from '@/auth/sessionMiddleware.server';
-import type { Notification } from '@/auth/sessions.server';
 import { Button } from '@/components/Button/Button';
 import { CreateFromDoiDialog } from '@/components/CreateFromDoiDialog/CreateFromDoiDialog';
 import {
@@ -36,11 +35,8 @@ import type {
   Dependencies,
 } from '@/cora/bffTypes.server';
 import { createRecord } from '@/data/createRecord.server';
-import { getMetadataFromDoi } from '@/data/crossRef/getMetadataFromCrossRef.server';
-import { mapDoiToDivaOutput } from '@/data/crossRef/mapCrossRefWorkToDivaOutput';
 import { getFormDefinitionByValidationTypeId } from '@/data/getFormDefinitionByValidationTypeId.server';
 import { getRecordByRecordTypeAndRecordId } from '@/data/getRecordByRecordTypeAndRecordId.server';
-import { getValidationTypes } from '@/data/getValidationTypes.server';
 import { ErrorPage, getIconByHTTPStatus } from '@/errorHandling/ErrorPage';
 import { UnhandledErrorPage } from '@/errorHandling/UnhandledErrorPage';
 import { createRouteErrorResponse } from '@/errorHandling/createRouteErrorResponse.server';
@@ -61,6 +57,8 @@ import { ActionBar } from '../ActionBar/ActionBar';
 import css from '../record.css?url';
 import type { Route } from './+types/recordCreate';
 import { RecordCreateForm } from './components/RecordCreateForm';
+import { getAvailableValidationTypes } from './data/getAvailableValidationTypes.server';
+import { getDoiData } from './data/getDoiData.server';
 
 export const loader = async ({
   request,
@@ -83,24 +81,8 @@ export const loader = async ({
     const copyFromRecordId = url.searchParams.get('copyFrom');
     const doiToCopyFrom = url.searchParams.get('doiToCopyFrom');
 
-    let divaOutputFromDoi: Awaited<ReturnType<typeof mapDoiToDivaOutput>>;
-    let doiAlert: Notification | undefined;
-    if (doiToCopyFrom && auth) {
-      try {
-        const crossRefWork = await getMetadataFromDoi(doiToCopyFrom);
-        divaOutputFromDoi = await mapDoiToDivaOutput(crossRefWork);
-        doiAlert = {
-          severity: 'info',
-          summary: t('divaClient_doiFetchedSuccessfully'),
-          details: t('divaClient_doiFetchedSuccessfullyDetail'),
-        };
-      } catch (error) {
-        doiAlert = {
-          ...createNotificationFromHttpError(t, error),
-          summary: t('divaClient_doiNotFoundText'),
-        };
-      }
-    }
+    const { divaOutputFromDoi, doiAlert } =
+      doiToCopyFrom && auth ? await getDoiData(doiToCopyFrom, t) : {};
     const doiValidationType = divaOutputFromDoi?.output.recordInfo as
       { validationType?: { value?: string } } | undefined;
 
@@ -108,16 +90,15 @@ export const loader = async ({
       validationTypeId = doiValidationType?.validationType?.value ?? null;
     }
 
-    let recordToCopy: BFFDataRecordData | undefined;
-    if (copyFromRecordId) {
-      recordToCopy = await getRecordByRecordTypeAndRecordId({
-        dependencies,
-        recordType,
-        recordId: copyFromRecordId,
-        authToken: auth?.data.token,
-        mode: 'update',
-      });
-    }
+    const recordToCopy: BFFDataRecordData | undefined = copyFromRecordId
+      ? await getRecordByRecordTypeAndRecordId({
+          dependencies,
+          recordType,
+          recordId: copyFromRecordId,
+          authToken: auth?.data.token,
+          mode: 'update',
+        })
+      : undefined;
     const copyFromValues = recordToCopy
       ? cleanRecordForCopy(recordToCopy.data)
       : undefined;
@@ -130,15 +111,14 @@ export const loader = async ({
         )
       : undefined;
 
-    let validationTypes: ReturnType<typeof getValidationTypes> | null = null;
-    if (!validationTypeId) {
-      if (!auth) {
-        throw data(null, { status: 401 });
-      }
-      validationTypes = getValidationTypes(recordType, dependencies);
-      if (validationTypes && validationTypes.length === 1) {
-        validationTypeId = validationTypes[0].value;
-      }
+    const validationTypes = getAvailableValidationTypes(
+      validationTypeId,
+      recordType,
+      dependencies,
+      Boolean(auth),
+    );
+    if (validationTypes?.length === 1) {
+      validationTypeId = validationTypes[0].value;
     }
 
     const formViewData = validationTypeId
