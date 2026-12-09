@@ -6,7 +6,7 @@ export default [
   /* Generic record pages */
   route(':recordType', 'routes/record/recordType.tsx', [
     index('routes/record/recordSearch/recordSearch.tsx'),
-    route('create', 'routes/record/recordCreate.tsx'),
+    route('create', 'routes/record/recordCreate/recordCreate.tsx'),
     route(':recordId', 'routes/record/record.tsx', [
       index('routes/record/recordView.tsx'),
       route('update', 'routes/record/recordUpdate.tsx'),

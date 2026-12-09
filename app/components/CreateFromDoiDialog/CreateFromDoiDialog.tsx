@@ -6,9 +6,9 @@ import type { loader } from '@/routes/resourceRoutes/validateDoiRoute';
 
 import { DoiIcon } from '@/icons/icons';
 import { LinkIcon } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { href, Link, useFetcher } from 'react-router';
+import { href, Link, useFetcher, useNavigate } from 'react-router';
 import { Button } from '../Button/Button';
 import { Dialog } from '../Dialog/Dialog';
 import { DialogActions } from '../Dialog/DialogActions';
@@ -32,11 +32,12 @@ export const CreateFromDoiDialog = ({
   doiInputMetadata,
   validationTypeId,
 }: CreateFromDoiDialogProps) => {
-  const ref = useRef<HTMLDialogElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const [clientError, setClientError] = useState<string>();
   const { t } = useTranslation();
   const fetcher = useFetcher<typeof loader>();
+  const navigate = useNavigate();
   const pending = fetcher.state !== 'idle';
   const result = !pending ? fetcher.data : undefined;
   const fieldError =
@@ -54,9 +55,16 @@ export const CreateFromDoiDialog = ({
 
   const regex = doiInputMetadata.regEx;
 
+  useEffect(() => {
+    if (result?.status === 'success' && result.destination) {
+      navigate(result.destination);
+      dialogRef.current?.close();
+    }
+  }, [result, navigate]);
+
   return (
     <Dialog
-      ref={ref}
+      ref={dialogRef}
       id='create-from-doi-dialog'
       className={styles.dialog}
       onClose={() => {
@@ -122,7 +130,7 @@ export const CreateFromDoiDialog = ({
           <Button
             variant='secondary'
             type='button'
-            onClick={() => ref.current?.close()}
+            onClick={() => dialogRef.current?.close()}
           >
             {t('divaClient_cancelText')}
           </Button>

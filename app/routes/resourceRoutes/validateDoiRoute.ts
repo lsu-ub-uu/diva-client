@@ -4,7 +4,7 @@ import type { Route } from './+types/validateDoiRoute';
 
 import { sessionContext } from '@/auth/sessionMiddleware.server';
 import { getMemberFromHostname } from '@/utils/getMemberFromHostname';
-import { href, redirect } from 'react-router';
+import { href } from 'react-router';
 import { validateDoi } from './utils/validateDoi.server';
 
 export const loader = async ({ context, request }: Route.LoaderArgs) => {
@@ -20,16 +20,14 @@ export const loader = async ({ context, request }: Route.LoaderArgs) => {
 
   const validationResult = await validateDoi(doi, dependencies, auth, member);
 
-  if (validationResult.status === 'success') {
-    return redirect(
-      href('/:recordType/create', {
-        recordType: 'diva-output',
-      }) +
+  const destination =
+    validationResult.status === 'success'
+      ? href('/:recordType/create', { recordType: 'diva-output' }) +
         `?${new URLSearchParams({
           doiToCopyFrom: doi,
           validationType: validationType ?? '',
-        })}`,
-    );
-  }
-  return validationResult;
+        })}`
+      : undefined;
+
+  return { ...validationResult, destination };
 };

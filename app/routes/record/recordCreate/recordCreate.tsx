@@ -16,34 +16,25 @@
  *     You should have received a copy of the GNU General Public License
  */
 
-import { createUser } from '@/auth/createUser';
+import { createUser, type User } from '@/auth/createUser';
 import { sessionContext } from '@/auth/sessionMiddleware.server';
-import {
-  commitSession,
-  getSessionFromCookie,
-  type Notification,
-} from '@/auth/sessions.server';
-import { Alert, AlertTitle } from '@/components/Alert/Alert';
+import type { Notification } from '@/auth/sessions.server';
 import { Button } from '@/components/Button/Button';
 import { CreateFromDoiDialog } from '@/components/CreateFromDoiDialog/CreateFromDoiDialog';
-import { RecordForm } from '@/components/Form/RecordForm';
 import {
   createDefaultValuesFromFormSchema,
   type RecordData,
 } from '@/components/FormGenerator/defaultValues/defaultValues';
 import { getNameInData } from '@/components/FormGenerator/formGeneratorUtils/formGeneratorUtils';
-import type {
-  FormComponent,
-  RecordFormSchema,
-} from '@/components/FormGenerator/types';
+import type { FormComponent } from '@/components/FormGenerator/types';
 import { generateYupSchemaFromFormSchema } from '@/components/FormGenerator/validation/yupSchema';
 import { Breadcrumbs } from '@/components/Layout/Breadcrumbs/Breadcrumbs';
-import { NavigationPanel } from '@/components/NavigationPanel/NavigationPanel';
-import { linksFromFormSchema } from '@/components/NavigationPanel/linksFromFormSchema';
-import { OutputPresentation } from '@/components/OutputPresentation/OutputPresentation';
 import { ValidationTypePicker } from '@/components/ValidationTypePicker/ValidationTypePicker';
-import type { BFFMetadataTextVariable } from '@/cora/bffTypes.server';
-import { transformToRaw } from '@/cora/transform/transformToRaw';
+import type {
+  BFFMember,
+  BFFMetadataTextVariable,
+  Dependencies,
+} from '@/cora/bffTypes.server';
 import { createRecord } from '@/data/createRecord.server';
 import { getMetadataFromDoi } from '@/data/crossRef/getMetadataFromCrossRef.server';
 import { mapDoiToDivaOutput } from '@/data/crossRef/mapCrossRefWorkToDivaOutput';
@@ -54,23 +45,22 @@ import { ErrorPage, getIconByHTTPStatus } from '@/errorHandling/ErrorPage';
 import { UnhandledErrorPage } from '@/errorHandling/UnhandledErrorPage';
 import { createRouteErrorResponse } from '@/errorHandling/createRouteErrorResponse.server';
 import { getMetaTitleFromError } from '@/errorHandling/getMetaTitleFromError';
-import { DoiIcon } from '@/icons/DoiIcon';
+import { DoiIcon } from '@/icons/icons';
 import { logError } from '@/logging/logger.server';
 import type { BFFDataRecordData } from '@/types/record';
-import { cleanFormData } from '@/utils/cleanFormData';
 import { createNotificationFromHttpError } from '@/utils/createNotificationFromHttpError';
 import { getMemberFromHostname } from '@/utils/getMemberFromHostname';
 import { assertDefined } from '@/utils/invariant';
 import { yupResolver } from '@hookform/resolvers/yup';
-import { useDeferredValue, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { data, isRouteErrorResponse, redirect } from 'react-router';
 import { getValidatedFormData, parseFormData } from 'remix-hook-form';
 import { getDependencies } from 'server/dependencies/depencencies';
 import { i18nContext } from 'server/i18n';
-import type { Route } from '../record/+types/recordCreate';
-import css from './record.css?url';
-import { ActionBar } from './ActionBar/ActionBar';
+import { ActionBar } from '../ActionBar/ActionBar';
+import css from '../record.css?url';
+import type { Route } from './+types/recordCreate';
+import { RecordCreateForm } from './components/RecordCreateForm';
 
 export const loader = async ({
   request,
@@ -94,21 +84,21 @@ export const loader = async ({
     const doiToCopyFrom = url.searchParams.get('doiToCopyFrom');
 
     let divaOutputFromDoi: Awaited<ReturnType<typeof mapDoiToDivaOutput>>;
+    let doiAlert: Notification | undefined;
     if (doiToCopyFrom && auth) {
       try {
         const crossRefWork = await getMetadataFromDoi(doiToCopyFrom);
         divaOutputFromDoi = await mapDoiToDivaOutput(crossRefWork);
+        doiAlert = {
+          severity: 'info',
+          summary: t('divaClient_doiFetchedSuccessfully'),
+          details: t('divaClient_doiFetchedSuccessfullyDetail'),
+        };
       } catch (error) {
-        const session = await getSessionFromCookie(request);
-        session.flash('notification', {
+        doiAlert = {
           ...createNotificationFromHttpError(t, error),
-          summary: t('divaClient_missingDoiText'),
-          id: crypto.randomUUID(),
-        });
-
-        return redirect(`/${recordType}`, {
-          headers: { 'Set-Cookie': await commitSession(session) },
-        });
+          summary: t('divaClient_doiNotFoundText'),
+        };
       }
     }
     const doiValidationType = divaOutputFromDoi?.output.recordInfo as
@@ -140,58 +130,34 @@ export const loader = async ({
         )
       : undefined;
 
+    let validationTypes: ReturnType<typeof getValidationTypes> | null = null;
     if (!validationTypeId) {
       if (!auth) {
         throw data(null, { status: 401 });
       }
-      const validationTypes = getValidationTypes(recordType, dependencies);
+      validationTypes = getValidationTypes(recordType, dependencies);
       if (validationTypes && validationTypes.length === 1) {
         validationTypeId = validationTypes[0].value;
-      } else {
-        const title = t('divaClient_createRecordText', {
-          rootGroupTitle: t(
-            dependencies.recordTypePool.get(recordType).textId,
-          ).toLowerCase(),
-        });
-        return {
-          formDefinition: undefined,
-          previewFormDefinition: undefined,
-          defaultValues: undefined,
-          notification,
-          title: title,
-          breadcrumb: title,
-          validationTypes,
-          doiInputMetadata,
-          doiToCopyFrom,
-          recordType,
-          ...(doiValues && { doiValues }),
-        };
       }
     }
 
-    const formDefinition = getFormDefinitionByValidationTypeId(
-      dependencies,
-      validationTypeId,
-      'create',
-    );
+    const formViewData = validationTypeId
+      ? createFormViewData({
+          dependencies,
+          validationTypeId,
+          recordData: {
+            ...divaOutputFromDoi,
+            ...copyFromValues,
+          },
+          member,
+          user,
+        })
+      : undefined;
 
-    const previewFormDefinition = getFormDefinitionByValidationTypeId(
-      dependencies,
-      validationTypeId,
-      'view',
-    );
-
-    const defaultValues = createDefaultValuesFromFormSchema(
-      formDefinition,
-      {
-        ...divaOutputFromDoi,
-        ...copyFromValues,
-      },
-      member,
-      user,
-    );
-    const rootGroupTitleTextId =
-      formDefinition.form.tooltip?.title ?? formDefinition.validationTypeId;
+    const rootGroupTitleTextId = formViewData?.formDefinition
+      ? (formViewData.formDefinition.form.tooltip?.title ??
+        formViewData.formDefinition.validationTypeId)
+      : dependencies.recordTypePool.get(recordType).textId;
 
     const title = t('divaClient_createRecordText', {
       rootGroupTitle: t(rootGroupTitleTextId).toLowerCase(),
@@ -199,15 +165,14 @@ export const loader = async ({
     const breadcrumb = title;
 
     return {
-      formDefinition,
-      previewFormDefinition,
-      defaultValues,
+      formViewData,
       notification,
       title,
       breadcrumb,
-      validationTypes: null,
+      validationTypes: validationTypeId ? null : validationTypes,
       doiToCopyFrom,
       doiInputMetadata,
+      doiAlert,
       recordType,
       ...(doiValues && { doiValues }),
     };
@@ -215,6 +180,39 @@ export const loader = async ({
     logError(error);
     throw createRouteErrorResponse(error);
   }
+};
+
+const createFormViewData = ({
+  dependencies,
+  validationTypeId,
+  recordData,
+  member,
+  user,
+}: {
+  dependencies: Dependencies;
+  validationTypeId: string;
+  recordData: RecordData;
+  member: BFFMember | undefined;
+  user: User | undefined;
+}) => {
+  const formDefinition = getFormDefinitionByValidationTypeId(
+    dependencies,
+    validationTypeId,
+    'create',
+  );
+  const previewFormDefinition = getFormDefinitionByValidationTypeId(
+    dependencies,
+    validationTypeId,
+    'view',
+  );
+  const defaultValues = createDefaultValuesFromFormSchema(
+    formDefinition,
+    recordData,
+    member,
+    user,
+  );
+
+  return { formDefinition, previewFormDefinition, defaultValues };
 };
 
 const cleanRecordForCopy = (recordData: RecordData) => {
@@ -343,24 +341,32 @@ export default function CreateRecordRoute({
 }: Route.ComponentProps) {
   const { t } = useTranslation();
   const {
-    formDefinition,
-    previewFormDefinition,
+    formViewData,
     notification,
-    defaultValues,
     validationTypes,
     doiInputMetadata,
     doiToCopyFrom,
     recordType,
+    doiAlert,
   } = loaderData;
-  if (!formDefinition) {
+
+  if (!formViewData) {
     return (
-      <main>
-        <h1>{t('divaClient_selectValidationTypeText')}</h1>
-        <ValidationTypePicker validationTypes={validationTypes ?? []} />
-      </main>
+      <div className='grid main-content'>
+        <div className='grid-col-12 top-bar'>
+          <Breadcrumbs />
+        </div>
+        <div className='grid-col-12'>
+          <main>
+            <h1>{t('divaClient_selectValidationTypeText')}</h1>
+            <ValidationTypePicker validationTypes={validationTypes ?? []} />
+          </main>
+        </div>
+      </div>
     );
   }
 
+  const { formDefinition, previewFormDefinition, defaultValues } = formViewData;
   const formKey = formDefinition.validationTypeId + doiToCopyFrom;
   const canImportFromDoi =
     recordType === 'diva-output' &&
@@ -397,83 +403,8 @@ export default function CreateRecordRoute({
         previewFormDefinition={previewFormDefinition}
         notification={notification}
         defaultValues={defaultValues}
-        doiToCopyFrom={doiToCopyFrom}
+        doiAlert={doiAlert}
       />
     </div>
   );
 }
-
-interface RecordCreateFormProps {
-  formDefinition: RecordFormSchema;
-  notification?: Notification;
-  defaultValues: BFFDataRecordData;
-  previewFormDefinition: RecordFormSchema;
-  doiToCopyFrom: string | null;
-}
-
-const RecordCreateForm = ({
-  formDefinition,
-  notification,
-  defaultValues,
-  previewFormDefinition,
-  doiToCopyFrom,
-}: RecordCreateFormProps) => {
-  const [previewData, setPreviewData] = useState<BFFDataRecordData | null>(
-    defaultValues as BFFDataRecordData,
-  );
-  const deferredPreviewData = useDeferredValue(previewData);
-
-  const doiAlert = doiToCopyFrom && (
-    <>
-      <Alert severity='info' className='info-alert'>
-        <AlertTitle>
-          Formuläret har förifyllts med metadata hämtat från CrossRef
-        </AlertTitle>
-        <p>DOI: {doiToCopyFrom}</p>
-        <p>
-          Kontrollera att importerad metadata är korrekt ifylld innan du sparar
-          posten.
-        </p>
-      </Alert>
-    </>
-  );
-
-  const handleFormChange = (data: BFFDataRecordData) => {
-    setPreviewData(data);
-  };
-  return (
-    <>
-      <aside className='navigation-sidebar grid-col-2 grid-col-xl-3 grid-col-m-hidden'>
-        <NavigationPanel
-          links={
-            formDefinition ? linksFromFormSchema(formDefinition) || [] : []
-          }
-        />
-      </aside>
-      <main className='record-form grid-col-6 grid-col-xl-9 grid-col-m-12'>
-        {doiAlert}
-        {notification && notification.severity === 'error' && (
-          <Alert severity={notification.severity} className='error-alert'>
-            <AlertTitle>{notification.summary}</AlertTitle>
-            {notification.details}
-          </Alert>
-        )}
-        <RecordForm
-          formSchema={formDefinition}
-          defaultValues={defaultValues}
-          onChange={handleFormChange}
-        />
-      </main>
-      <aside className='grid-col-4 grid-col-xl-hidden'>
-        {deferredPreviewData && (
-          <div className='preview'>
-            <OutputPresentation
-              data={transformToRaw(cleanFormData(deferredPreviewData))}
-              formSchema={previewFormDefinition}
-            />
-          </div>
-        )}
-      </aside>
-    </>
-  );
-};
