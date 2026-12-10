@@ -72,6 +72,7 @@ export interface CrossrefWork {
   ISSN?: string[];
   'issn-type'?: CrossrefIssnWithType[];
   ISBN?: string[];
+  'isbn-type'?: CrossrefIssnWithType[];
   archive?: string[];
   license?: CrossrefLicense[];
   funder?: CrossrefFunder[];

@@ -90,7 +90,7 @@ const mapCrossrefEntry = (
     case 'ISSN':
       return mapIssn(value as CrossrefWork['ISSN'], work['issn-type'] ?? []);
     case 'ISBN':
-      return mapIsbn(value as CrossrefWork['ISBN'], work['issn-type'] ?? []);
+      return mapIsbn(value as CrossrefWork['ISBN'], work['isbn-type'] ?? []);
     case 'issue':
       return mapIssue(value as CrossrefWork['issue']);
     case 'volume':
@@ -494,7 +494,7 @@ const mapIsbn = (
       isbnType?.type === 'print' || isbnType?.type === 'pissn'
         ? 'print'
         : 'online';
-    return [{ _displayLabel: displayLabel, value: isbn }];
+    return [{ _displayLabel: displayLabel, _type: 'isbn', value: isbn }];
   });
   return isbns.length > 0 ? { identifier_type_isbn: isbns } : undefined;
 };

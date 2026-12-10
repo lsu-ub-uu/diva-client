@@ -19,9 +19,6 @@ export const mockCrossref = (
           URL: 'https://doi.org/10.1000/success',
           type: 'journal-article',
           title: ['Example Title'],
-          'original-title': ['Example Original Title'],
-          'short-title': ['Example Short Title'],
-          subtitle: ['Example Subtitle', 'Another Subtitle', 'Third Subtitle'],
           publisher: 'Example Publisher',
           language: 'en',
           reference: [{ key: 'ref1', DOI: '10.1000/cited' }],
@@ -78,7 +75,7 @@ export const mockCrossref = (
           'article-number': '3',
           'published-print': { 'date-parts': [[2026, 1, 15]] },
           'published-online': { 'date-parts': [[2026, 1, 10]] },
-          subject: ['Life Sciences', 'Health Sciences'],
+          subject: ['Life Sciences'],
           ISSN: ['0009-9104', '1365-2249'],
           'issn-type': [
             { value: '0009-9104', type: 'print' },

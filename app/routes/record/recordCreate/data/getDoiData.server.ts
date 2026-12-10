@@ -12,8 +12,8 @@ export const getDoiData = async (doi: string, t: TFunction) => {
     divaOutputFromDoi = await mapDoiToDivaOutput(crossRefWork);
     doiAlert = {
       severity: 'info',
-      summary: t('divaClient_doiFetchedSuccessfully'),
-      details: t('divaClient_doiFetchedSuccessfullyDetail'),
+      summary: t('divaClient_doiFetchedSuccessfullyText'),
+      details: t('divaClient_doiFetchedSuccessfullyDetailText'),
     };
   } catch (error) {
     doiAlert = {

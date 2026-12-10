@@ -474,7 +474,7 @@ describe('mapDoiToDivaOutput', async () => {
     it('maps ISBN with isbn-type', async () => {
       const crossRefWork: CrossrefWork = {
         ISBN: ['978-92-893-8293-9', '978-92-893-8294-6'],
-        'issn-type': [
+        'isbn-type': [
           {
             value: '978-92-893-8293-9',
             type: 'print',
@@ -492,10 +492,12 @@ describe('mapDoiToDivaOutput', async () => {
           identifier_type_isbn: [
             {
               _displayLabel: 'print',
+              _type: 'isbn',
               value: '978-92-893-8293-9',
             },
             {
               _displayLabel: 'online',
+              _type: 'isbn',
               value: '978-92-893-8294-6',
             },
           ],
