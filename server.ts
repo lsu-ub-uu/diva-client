@@ -66,8 +66,19 @@ if (BASE_PATH && BASE_PATH !== '/') {
   });
 }
 
+if (process.env.CROSSREF_API_URL?.includes('/mockCrossref')) {
+  const { mockCrossref } = await import(
+    new URL('./server/mockCrossref.ts', import.meta.url).href
+  );
+  app.get(`${BASE_PATH}/mockCrossref/works/*doi`, mockCrossref);
+  console.info(
+    'Crossref mock available at ' + `${BASE_PATH}/mockCrossref/works/*doi`,
+  );
+}
+
 if (DEVELOPMENT) {
   log.info('Starting development server');
+
   app.get('/devLogin', (req, res) => {
     res.sendFile(new URL('devLogin.html', import.meta.url).pathname);
   });

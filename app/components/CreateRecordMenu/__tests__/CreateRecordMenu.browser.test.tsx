@@ -14,6 +14,7 @@
  *     GNU General Public License for more details.
  *
  *     You should have received a copy of the GNU General Public License
+ *     along with DiVA Client.  If not, see <http://www.gnu.org/licenses/>.
  */
 
 import { CreateRecordMenu } from '@/components/CreateRecordMenu/CreateRecordMenu';
@@ -29,21 +30,16 @@ describe('CreateRecordMenu', () => {
         Component: () => (
           <CreateRecordMenu
             validationTypes={[{ value: 'someValue', label: 'someLabel' }]}
-            recordTypeTextId={'id'}
+            recordTypeTextId='id'
           />
         ),
       },
     ]);
 
     const screen = await render(<RoutesStub />);
-
-    const link = screen.getByRole('link', {
-      name: 'divaClient_createText',
-    });
-
     await expect
-      .element(link)
-      .toHaveAttribute('href', `/create?validationType=someValue`);
+      .element(screen.getByRole('link', { name: 'divaClient_createText' }))
+      .toHaveAttribute('href', '/create?validationType=someValue');
   });
 
   it('renders a dropdown when two validation type', async () => {
@@ -56,30 +52,26 @@ describe('CreateRecordMenu', () => {
               { value: 'someValue', label: 'someLabel' },
               { value: 'someOtherValue', label: 'someOtherLabel' },
             ]}
-            recordTypeTextId={'id'}
+            recordTypeTextId='id'
           />
         ),
       },
     ]);
 
     const screen = await render(<RoutesStub />);
-
-    const button = screen.getByRole('button', {
-      name: 'divaClient_createText',
-    });
-    await button.click();
-
-    const someLabelItem = screen.getByRole('menuitem', { name: 'someLabel' });
+    await screen.getByRole('button', { name: 'divaClient_createText' }).click();
     await expect
-      .element(someLabelItem.getByRole('link'))
-      .toHaveAttribute('href', `/create?validationType=someValue`);
-
-    const someOtherLabelItem = screen.getByRole('menuitem', {
-      name: 'someOtherLabel',
-    });
+      .element(
+        screen.getByRole('menuitem', { name: 'someLabel' }).getByRole('link'),
+      )
+      .toHaveAttribute('href', '/create?validationType=someValue');
     await expect
-      .element(someOtherLabelItem.getByRole('link'))
-      .toHaveAttribute('href', `/create?validationType=someOtherValue`);
+      .element(
+        screen
+          .getByRole('menuitem', { name: 'someOtherLabel' })
+          .getByRole('link'),
+      )
+      .toHaveAttribute('href', '/create?validationType=someOtherValue');
   });
 
   it('renders nothing when no validation type', async () => {
@@ -87,7 +79,7 @@ describe('CreateRecordMenu', () => {
       {
         path: '/',
         Component: () => (
-          <CreateRecordMenu validationTypes={null} recordTypeTextId={'id'} />
+          <CreateRecordMenu validationTypes={null} recordTypeTextId='id' />
         ),
       },
     ]);

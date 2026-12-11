@@ -3657,6 +3657,7 @@ export interface MasterGroup {
   width?: { value: string; __text?: { sv: string; en: string } };
   height?: { value: string; __text?: { sv: string; en: string } };
   resolution?: { value: string; __text?: { sv: string; en: string } };
+  noOfLayers?: { value: string; __text?: { sv: string; en: string } };
   checksum?: { value: string; __text?: { sv: string; en: string } };
   checksumType?: { value: 'SHA-512'; __text?: { sv: string; en: string } };
   __text?: { sv: string; en: string };

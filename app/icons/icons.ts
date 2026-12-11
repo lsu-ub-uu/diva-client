@@ -42,7 +42,6 @@ export const ValueIcon = ({ className, ...rest }: HTMLProps<SVGSVGElement>) =>
   );
 
 export { UnpublishFileIcon } from './UnpublishFileIcon';
-
 export {
   ArchiveRestoreIcon as UntrashIcon,
   ArrowDownIcon,
@@ -70,6 +69,7 @@ export {
   CirclePlusIcon as AddIcon,
   CircleUserRoundIcon as UserIcon,
   CircleXIcon as ErrorIcon,
+  CloudDownloadIcon as DoiIcon,
   CodeIcon as ApiIcon,
   CopyPlusIcon as CopyToNowIcon,
   CopyIcon,

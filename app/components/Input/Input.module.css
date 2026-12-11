@@ -31,7 +31,8 @@
   font-size: inherit;
   color: var(--color-text);
 
-  &[aria-invalid='true'] {
+  &[aria-invalid='true'],
+  :invalid {
     border-color: var(--color-error-main);
     color: var(--color-error-main);
   }

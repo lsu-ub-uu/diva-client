@@ -21,7 +21,7 @@ import { searchRecords } from '@/data/searchRecords.server';
 import { logError } from '@/logging/logger.server';
 import { parseFormDataFromSearchParams } from '@/utils/parseFormDataFromSearchParams';
 import { getDependencies } from 'server/dependencies/depencencies';
-import type { Route } from '../resourceRoutes/+types/autocompleteSearch';
+import type { Route } from './+types/autocompleteSearch';
 
 export const loader = async ({ params, url, context }: Route.LoaderArgs) => {
   const query = parseFormDataFromSearchParams(url.searchParams);

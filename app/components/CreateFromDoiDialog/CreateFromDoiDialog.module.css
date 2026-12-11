@@ -1,0 +1,17 @@
+.dialog {
+  min-width: 300px;
+  max-width: 600px;
+
+  form {
+    display: grid;
+    gap: var(--gap-l);
+  }
+}
+
+.alert {
+  margin-block: var(--gap-l);
+}
+
+.link {
+  margin-top: var(--gap);
+}

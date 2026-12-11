@@ -17,9 +17,9 @@
  */
 
 import type { Option } from '@/components';
+import { CreateIcon } from '@/icons/icons';
 import { ActionBar } from '@/routes/record/ActionBar/ActionBar';
 import { ActionBarButton } from '@/routes/record/ActionBar/ActionBarButton';
-import { CreateIcon } from '@/icons/icons';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Menu, useMenu } from '../Menu/Menu';
@@ -36,6 +36,7 @@ export const CreateRecordMenu = ({
 }: CreateRecordMenuProps) => {
   const { t } = useTranslation();
   const { menuProps, triggerProps } = useMenu();
+
   if (validationTypes === null || validationTypes.length === 0) {
     return null;
   }
@@ -44,32 +45,35 @@ export const CreateRecordMenu = ({
     type: t(recordTypeTextId).toLowerCase(),
   });
 
-  return (
-    <ActionBar>
-      {validationTypes.length === 1 ? (
-        <ActionBarButton
-          icon={<CreateIcon />}
-          as={Link}
-          to={`create?validationType=${validationTypes[0].value}`}
-        >
+  const createAction =
+    validationTypes.length === 1 ? (
+      <ActionBarButton
+        icon={<CreateIcon />}
+        as={Link}
+        to={`create?validationType=${validationTypes[0].value}`}
+      >
+        {buttonText}
+      </ActionBarButton>
+    ) : (
+      <>
+        <ActionBarButton icon={<CreateIcon />} {...triggerProps}>
           {buttonText}
         </ActionBarButton>
-      ) : (
-        <>
-          <ActionBarButton icon={<CreateIcon />} {...triggerProps}>
-            {buttonText}
-          </ActionBarButton>
-          <Menu {...menuProps} useFilter title={'Välj valideringstyp'}>
-            {validationTypes.map((option) => (
-              <MenuItem key={option.value} text={t(option.label)}>
-                <Link to={`create?validationType=${option.value}`}>
-                  {t(option.label)}
-                </Link>
-              </MenuItem>
-            ))}
-          </Menu>
-        </>
-      )}
-    </ActionBar>
+        <Menu {...menuProps} useFilter title={'Välj valideringstyp'}>
+          {validationTypes.map((option) => (
+            <MenuItem key={option.value} text={t(option.label)}>
+              <Link to={`create?validationType=${option.value}`}>
+                {t(option.label)}
+              </Link>
+            </MenuItem>
+          ))}
+        </Menu>
+      </>
+    );
+
+  return (
+    <>
+      <ActionBar>{createAction}</ActionBar>
+    </>
   );
 };

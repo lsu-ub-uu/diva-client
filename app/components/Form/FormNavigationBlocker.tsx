@@ -1,26 +1,35 @@
 import { ExternalLinkIcon, LeaveIcon } from '@/icons/icons';
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
+import { useFormState, type Control } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useBlocker, type BlockerFunction } from 'react-router';
 import { Button } from '../Button/Button';
-import {
-  ConfirmDialog,
-  useConfirmDialog,
-} from '../ConfirmDialog/ConfirmDialog';
+import { ConfirmDialog, useConfirmDialog } from '../Dialog/ConfirmDialog';
 
 interface FormNavigationBlockerProps {
-  isDirty: boolean;
+  control: Control<any>;
 }
 
 export const FormNavigationBlocker = ({
-  isDirty,
+  control,
 }: FormNavigationBlockerProps) => {
+  'use no memo'; // Disable react compiler memoization, since it breaks the isDirty check
+
   const { t } = useTranslation();
+  const { dirtyFields } = useFormState({ control });
+  const isDirty = Object.keys(dirtyFields).length > 0;
+
   const { showConfirmDialog, confirmDialogRef } = useConfirmDialog();
 
-  const shouldBlock: BlockerFunction = ({ currentLocation, nextLocation }) => {
-    return currentLocation.pathname !== nextLocation.pathname && isDirty;
-  };
+  const shouldBlock = useCallback<BlockerFunction>(
+    ({ currentLocation, nextLocation }) => {
+      return (
+        currentLocation.pathname + currentLocation.search !==
+          nextLocation.pathname + nextLocation.search && isDirty
+      );
+    },
+    [isDirty],
+  );
 
   const blocker = useBlocker(shouldBlock);
 

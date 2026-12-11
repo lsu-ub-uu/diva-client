@@ -62,11 +62,7 @@ export const RecordForm = ({
 
     resolver: yupResolver(generateYupSchemaFromFormSchema(formSchema)),
   });
-  const {
-    handleSubmit,
-    subscribe,
-    formState: { dirtyFields },
-  } = methods;
+  const { handleSubmit, subscribe, control } = methods;
 
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -113,7 +109,7 @@ export const RecordForm = ({
 
   return (
     <>
-      <FormNavigationBlocker isDirty={Object.keys(dirtyFields).length > 0} />
+      <FormNavigationBlocker control={control} />
 
       <Form
         ref={formRef}

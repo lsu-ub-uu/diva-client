@@ -4,7 +4,7 @@ import { Button, type ButtonProps } from '@/components/Button/Button';
 import {
   ConfirmDialog,
   useConfirmDialog,
-} from '@/components/ConfirmDialog/ConfirmDialog';
+} from '@/components/Dialog/ConfirmDialog';
 
 interface ActionBarButtonProps extends ButtonProps {
   icon: React.ReactNode;

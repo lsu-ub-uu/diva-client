@@ -1,9 +1,12 @@
 import { useCallback, useRef, type ReactNode, type Ref } from 'react';
-import styles from './ConfirmDialog.module.css';
+import styles from './Dialog.module.css';
+import { DialogActions } from './DialogActions';
+import { DialogTitle } from './DialogTitle';
 
 interface ConfirmDialogProps {
   headingText: string;
   messageText?: string;
+  children?: ReactNode;
   actions?: ReactNode;
   ref: Ref<HTMLDialogElement>;
 }
@@ -11,15 +14,17 @@ interface ConfirmDialogProps {
 export const ConfirmDialog = ({
   headingText,
   messageText,
+  children,
   actions,
   ref,
 }: ConfirmDialogProps) => {
   return (
     <dialog ref={ref} className={styles.dialog}>
       <form method='dialog'>
-        <h2 className={styles['heading']}>{headingText}</h2>
-        <p>{messageText}</p>
-        <div className={styles['button-container']}>{actions}</div>
+        <DialogTitle>{headingText}</DialogTitle>
+        {messageText && <p>{messageText}</p>}
+        {children}
+        <DialogActions>{actions}</DialogActions>
       </form>
     </dialog>
   );

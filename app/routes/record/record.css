@@ -18,7 +18,7 @@
  */
 
 .info-alert {
-  margin-bottom: var(--gap);
+  margin-bottom: var(--gap-l);
 }
 
 .navigation-sidebar {

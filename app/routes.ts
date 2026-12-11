@@ -6,7 +6,7 @@ export default [
   /* Generic record pages */
   route(':recordType', 'routes/record/recordType.tsx', [
     index('routes/record/recordSearch/recordSearch.tsx'),
-    route('create', 'routes/record/recordCreate.tsx'),
+    route('create', 'routes/record/recordCreate/recordCreate.tsx'),
     route(':recordId', 'routes/record/record.tsx', [
       index('routes/record/recordView.tsx'),
       route('update', 'routes/record/recordUpdate.tsx'),
@@ -31,18 +31,19 @@ export default [
   /* Resource routes */
   route(
     'linkedRecord/:recordType/:recordId',
-    'routes/resourceRoutes/getLinkedRecord.tsx',
+    'routes/resourceRoutes/getLinkedRecord.ts',
   ),
-  route('refreshDefinitions', 'routes/resourceRoutes/refreshDefinitions.tsx'),
+  route('refreshDefinitions', 'routes/resourceRoutes/refreshDefinitions.ts'),
   route(
     'autocompleteSearch/:searchType',
-    'routes/resourceRoutes/autocompleteSearch.tsx',
+    'routes/resourceRoutes/autocompleteSearch.ts',
   ),
-  route('translations/:lang', 'routes/resourceRoutes/translations.tsx'),
+  route('translations/:lang', 'routes/resourceRoutes/translations.ts'),
   route('binaryRecord', 'routes/resourceRoutes/binaryRecord.ts'),
   route('binary/:id/:name', 'routes/resourceRoutes/binary.ts'),
   route('sitemap.xml', 'routes/resourceRoutes/sitemap/sitemap.ts'),
   route('robots.txt', 'routes/resourceRoutes/robots/robots.ts'),
+  route('validateDoi', 'routes/resourceRoutes/validateDoiRoute.ts'),
 
   /* Dev pages */
   route('design-system', 'routes/docs/designSystem.tsx'),
