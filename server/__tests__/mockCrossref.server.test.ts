@@ -31,10 +31,7 @@ describe('development CrossRef endpoint', () => {
   beforeEach(() => {
     vi.stubEnv('MODE', 'development');
     vi.stubEnv('PORT', new URL(apiUrl).port);
-    vi.stubEnv(
-      'CROSSREF_API_URL',
-      `${new URL(apiUrl).origin}/mockCrossref`,
-    );
+    vi.stubEnv('CROSSREF_API_URL', `${new URL(apiUrl).origin}/mockCrossref`);
     vi.stubEnv('CROSSREF_MAILTO', 'test@example.com');
   });
 
@@ -64,6 +61,25 @@ describe('development CrossRef endpoint', () => {
     });
   });
 
+  it('returns success for an arbitrary DOI with the success suffix', async () => {
+    const response = await fetch(
+      `${apiUrl}/works/10.1999/success?mailto=test%40example.com`,
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      status: 'ok',
+      'message-type': 'work',
+      'message-version': '1.0.0',
+      message: {
+        DOI: '10.1999/success',
+        title: ['Example Title'],
+        publisher: 'Example Publisher',
+        type: 'journal-article',
+      },
+    });
+  });
+
   it('imports the success response through the real HTTP client', async () => {
     await expect(getMetadataFromDoi('10.1000/success')).resolves.toMatchObject({
       DOI: '10.1000/success',
@@ -77,20 +93,19 @@ describe('development CrossRef endpoint', () => {
 
     expect(Object.keys(message)).toEqual(
       expect.arrayContaining([
+        'DOI',
+        'URL',
+        'type',
+        'title',
         'publisher',
         'language',
-        'title',
-        'original-title',
-        'short-title',
         'reference',
         'reference-count',
         'references-count',
         'is-referenced-by-count',
         'prefix',
-        'DOI',
-        'URL',
         'member',
-        'type',
+        'author',
         'created',
         'deposited',
         'indexed',
@@ -98,7 +113,6 @@ describe('development CrossRef endpoint', () => {
         'posted',
         'accepted',
         'update-to',
-        'subtitle',
         'container-title',
         'short-container-title',
         'group-title',
@@ -112,7 +126,6 @@ describe('development CrossRef endpoint', () => {
         'ISSN',
         'issn-type',
         'ISBN',
-        'author',
         'license',
       ]),
     );

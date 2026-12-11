@@ -8,15 +8,17 @@ export const mockCrossref = (
   req: Request<{ doi: string[] }>,
   res: Response,
 ) => {
-  switch (req.params.doi.join('/')) {
-    case '10.1000/success':
+  const doi = req.params.doi.join('/');
+  const suffix = req.params.doi[1];
+  switch (suffix) {
+    case 'success':
       res.json({
         status: 'ok',
         'message-type': 'work',
         'message-version': '1.0.0',
         message: {
-          DOI: '10.1000/success',
-          URL: 'https://doi.org/10.1000/success',
+          DOI: doi,
+          URL: `https://doi.org/${doi}`,
           type: 'journal-article',
           title: ['Example Title'],
           publisher: 'Example Publisher',
@@ -63,7 +65,7 @@ export const mockCrossref = (
               updated: { 'date-parts': [[2026, 3, 24]] },
               type: 'retracted',
               label: 'Retracted',
-              DOI: '10.1000/success',
+              DOI: doi,
             },
           ],
           'container-title': ['Example Journal'],
@@ -93,10 +95,10 @@ export const mockCrossref = (
         },
       } satisfies CrossrefApiResponse<CrossrefWork>);
       break;
-    case '10.1000/rate-limit':
+    case 'rate-limit':
       res.status(429).send('Rate limit exceeded.');
       break;
-    case '10.1000/server-error':
+    case 'server-error':
       res.status(500).send('Internal server error.');
       break;
     default:
