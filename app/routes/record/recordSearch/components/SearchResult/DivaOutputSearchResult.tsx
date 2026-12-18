@@ -46,24 +46,31 @@ export const DivaOutputSearchResult = ({
         <RelatedBook relatedBook={output.relatedItem_type_book} />
         <Related related={output.related} />
       </div>
-      <div className={styles['pills-container']}>
-        {output.recordInfo?.visibility && (
-          <VisibilityPill output={output} language={language} />
-        )}
-        {output.dataQuality && (
-          <DataQualityPill
-            dataQuality={output.dataQuality}
-            language={language}
-          />
-        )}
-        {output.localLabel && (
-          <LocalLabelPills localLabels={output.localLabel} />
-        )}
-        {output.attachments?.attachment?.length && (
-          <AttachmentsPill attachments={output.attachments} />
-        )}
-      </div>
+      <ActivePills output={output} language={language} />
       <Attachments attachments={output.attachments} />
+    </div>
+  );
+};
+
+const ActivePills = ({
+  output,
+  language,
+}: {
+  output: DivaOutputGroup;
+  language: 'sv' | 'en';
+}) => {
+  return (
+    <div className={styles['pills-container']}>
+      {output.recordInfo?.visibility && (
+        <VisibilityPill output={output} language={language} />
+      )}
+      {output.dataQuality && (
+        <DataQualityPill dataQuality={output.dataQuality} language={language} />
+      )}
+      {output.localLabel && <LocalLabelPills localLabels={output.localLabel} />}
+      {output.attachments?.attachment?.length && (
+        <AttachmentsPill attachments={output.attachments} />
+      )}
     </div>
   );
 };
